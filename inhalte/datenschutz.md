@@ -33,6 +33,9 @@ Sie können Ihr Konto selbst löschen; es wird 30 Tage später endgültig entfer
 
 [Hosting-Anbieter, Server-Protokolle, Speicherdauer]
 
+[Nur mit Fehlerberichten:] Fehlermeldungen des Servers übermitteln wir an [Dienst für
+Fehlerberichte, Sitz, Speicherort, Speicherdauer, Auftragsverarbeitungsvertrag].
+
 ## Speicherdauer
 
 [Fristen je Datenart]

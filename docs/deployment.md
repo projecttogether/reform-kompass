@@ -29,6 +29,10 @@ user, and listens on `0.0.0.0:3000`.
 | `KONTO_EINWILLIGUNG` | `1` makes every sign-in require consent to the privacy policy and terms in the content folder, stored per text version; see [consent at sign-in](privacy.md#consent-at-sign-in) | No |
 | `KONTO_SITZUNG_IP_UA` | `1` stores the IP address and user agent with each session, as Better Auth does by default. Unset, sessions store neither and the server clears earlier values at start | No |
 | `KOMPASS_INHALTE_DIR` | Folder with the operator's texts, product name and footer; defaults to `inhalte/`. See [operator content](content.md) | No |
+| `SENTRY_DSN` | Turns on [error reports](#error-reports) from the server to this Sentry project | No |
+| `SENTRY_ENVIRONMENT` | Environment name in the reports; defaults to `production` | No |
+| `SENTRY_RELEASE` | Release name in the reports, for example the deployed commit; blank sends none | No |
+| `SENTRY_TRACES_SAMPLE_RATE` | Share of requests sent as performance traces, from `0` to `1`; blank sends none | No |
 | `PORT` | Listening port | Container defaults to `3000` |
 | `HOSTNAME` | Listening interface for the standalone server | Container defaults to `0.0.0.0` |
 
@@ -251,6 +255,34 @@ five-second timeout, a 20-second start period, and three retries. Its fetch has
 a four-second timeout. A healthy container means the app process responds;
 exercise the assessment and enabled AI features separately after deployment.
 
+## Error reports
+
+With `SENTRY_DSN` set, the server reports errors to [Sentry](https://sentry.io):
+errors that Next.js catches while rendering or in route handlers, and every
+`console.error` call, which is how the app records the failures it handles (AI
+provider errors, failed account requests, database migrations). Without
+`SENTRY_DSN` the SDK is not loaded. Browsers never contact Sentry.
+
+Reports contain the error message, the stack trace with nearby code lines, the
+URL without query string, the HTTP method, and the server's runtime and host details. They contain no user, IP
+address, cookies, headers, request or response bodies, query strings, database
+parameters, local variables, AI prompts or replies, or console breadcrumbs. As
+in the container log, an error about an invalid AI reply can quote a short part
+of it, such as an unknown category name.
+Before sending, `src/lib/sentry-config.ts` removes SQL that Drizzle appends to
+query errors and replaces e-mail addresses with `[E-Mail]`. Of a `console.error`
+call only the text arguments go along. AI requests cancelled by the visitor are
+not reported.
+
+Choose the Sentry region where the data may be stored, and name the error
+reporting service as a recipient in the privacy information (see
+[data storage and privacy](privacy.md#error-reports)). `SENTRY_ENVIRONMENT`
+separates test deployments from production. The server code is not minified
+(`experimental.serverMinification` in `next.config.js`), so stack traces show
+the app's function names without uploaded source maps. Performance traces stay
+off unless `SENTRY_TRACES_SAMPLE_RATE` is set; they record request and provider
+timings, with the same exclusions.
+
 ## Sessions, data, and updates
 
 Questionnaire context, answers, results, conversations, and catalogues are kept
@@ -267,7 +299,8 @@ key or the system's paper list URL. Chat and catalogue requests also send
 conversation content; catalogue updates include the previously accepted
 catalogue. OpenAI requests set `store: false`, so responses are not kept for
 retrieval through the API. Application memory behavior does not describe the
-provider's retention policies.
+provider's retention policies. With `SENTRY_DSN` set, the server also sends
+[error reports](#error-reports) to Sentry.
 
 Before the first AI request, the start page and the first step of `/check`
 say that progress stays in the browser tab and what AI features send to which

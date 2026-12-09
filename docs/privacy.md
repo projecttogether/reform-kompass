@@ -14,6 +14,7 @@ advice. The [operator tasks](#operator-tasks) at the end are outside the code.
 | Account settings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, mail) | Enable sign-in, saving and the [database](#database) and [mail provider](#mail-provider). Without them there is no database and no cookie |
 | `KONTO_EINWILLIGUNG=1` | Sign-in requires consent to the privacy policy and terms; consent is stored per text version ([consent](#consent-at-sign-in)) |
 | `KONTO_SITZUNG_IP_UA=1` | Sessions also store the IP address and user agent. Off by default |
+| `SENTRY_DSN` | The server sends [error reports](#error-reports) to Sentry. Without it nothing is reported |
 | `TRUSTED_PROXY_IP_HEADER` | Rate limits count per client IP address held in [server memory](#server-memory). Without it, all anonymous clients share one counter and no IP address is kept |
 | `inhalte/datenschutz.md`, `inhalte/nutzungsbedingungen.md` | Pages `/datenschutz` and `/nutzungsbedingungen` and their links; see [operator content](content.md#privacy-policy-and-terms) |
 
@@ -154,7 +155,19 @@ depends on the container runtime or log collector.
 | `KI-Nutzung` per provider call | Route, provider, model, token counts, stop reason, duration. No prompts, answers, names or addresses |
 | Errors | Provider, database and mail errors with their messages; an invalid AI reply may appear partly in a parse error; municipal politics fetch failures name the municipality key |
 
-Next.js does not log requests in production. The operator's reverse proxy
+Next.js does not log requests in production.
+
+## Error reports
+
+Only with `SENTRY_DSN`. The server sends errors from rendering and route handlers
+and every `console.error` (the errors in the table above) to the configured Sentry
+project. A report holds the error message with SQL and email addresses removed,
+the stack trace with nearby code lines, the URL without query string, the HTTP
+method, and the server's runtime and host details. It holds no user, IP address,
+cookies, headers, request or response bodies, answers, conversation or AI
+prompts; as in the log, an error about an invalid AI reply can quote a short part
+of it. Browsers never contact Sentry. Retention and the storage region follow
+the operator's Sentry settings. Details: [error reports](deployment.md#error-reports). The operator's reverse proxy
 usually does, with IP addresses and URLs; `/api/kommunaldaten` URLs contain the
 municipality name.
 
@@ -167,6 +180,6 @@ and processes:
   `inhalte/nutzungsbedingungen.md`, and an imprint (for example as a footer link).
 - The legal basis for accounts, and whether consent at sign-in is needed.
 - Whether storing the assessment in `sessionStorage` needs consent under § 25 TDDDG.
-- Data processing agreements with the hosting, mail and AI providers, and any
-  transfers to third countries.
+- Data processing agreements with the hosting, mail, AI and error reporting
+  providers, and any transfers to third countries.
 - Encryption at rest, reverse proxy log retention, and backup retention.

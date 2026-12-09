@@ -263,7 +263,8 @@ account routes answer 404 or 503 and pages show no sign-in links.
   send older sessions to `/anmelden?erneut=1`, which asks for a new code even
   though the member is signed in; admin routes answer 403 `NEU_ANMELDEN`.
 
-`src/instrumentation.ts` applies SQL migrations from `drizzle/` at server start,
+`src/instrumentation.ts` first starts the optional [error reports](deployment.md#error-reports)
+when `SENTRY_DSN` is set. It applies SQL migrations from `drizzle/` at server start,
 waiting at most 15 seconds, and retries failed migrations in the background.
 After the first successful migration it removes expired accounts, then every
 six hours. The assessment never waits on the database.
