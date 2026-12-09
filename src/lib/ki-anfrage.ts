@@ -40,8 +40,8 @@ const nichtVerfuegbar = () => NextResponse.json({ error: "KI-Beratung ist derzei
 
 /**
  * Answers an advice request in a fixed order: AI settings (503), request budget (429),
- * body and schema (413/400), the route's preparation, a provider slot (429), the provider
- * call, and the response. The slot is given back on every path, also when the browser
+ * body and schema (413/400), the route's preparation, a provider slot (waits up to 90 seconds,
+ * then 429), the provider call, and the response. The slot is given back on every path, also when the browser
  * cancels a streamed reply.
  */
 export async function beantworteKiAnfrage<S extends z.ZodType>(req: Request, auftrag: KiRouteAuftrag<S>): Promise<Response> {
@@ -57,7 +57,7 @@ export async function beantworteKiAnfrage<S extends z.ZodType>(req: Request, auf
   const aufgabe = await auftrag.vorbereiten(body);
   if (aufgabe instanceof Response) return aufgabe;
 
-  const slot = reserviereKiAnfrage(req);
+  const slot = await reserviereKiAnfrage(req);
   if (slot instanceof Response) return slot;
   const anfrage: Omit<KiAuftrag, "signal"> = {
     route: auftrag.route,

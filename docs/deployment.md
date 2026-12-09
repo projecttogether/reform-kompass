@@ -23,7 +23,8 @@ user, and listens on `0.0.0.0:3000`.
 | `MAIL_FROM_NAME` | Sender display name; defaults to the product name in `betreiber.json` | No |
 | `TRUSTED_PROXY_IP_HEADER` | Header that the reverse proxy replaces with the client IP, for example `x-real-ip`. Blank means no header trust, so all clients share rate limits; see [Proxy trust and AI limits](#proxy-trust-and-ai-limits) | No, but set it behind a proxy |
 | `KI_GLOBAL_MAX_REQUESTS` | Process-wide AI request budget per 15 minutes; defaults to 1,200 | No |
-| `KI_MAX_PARALLEL` | Active provider requests per process; defaults to 8 | No |
+| `KI_MAX_PARALLEL` | Active provider requests per process; defaults to 8. Further requests wait up to 90 seconds for a free slot | No |
+| `KI_IP_MAX_REQUESTS` | AI requests per 15 minutes without login per client IP (or shared anonymous identity); defaults to 120. Raise it for [workshops](#workshops-and-load-test) | No |
 | `ADMIN_EMAILS` | Comma-separated addresses with access to `/admin` | No |
 | `KOMPASS_INHALTE_DIR` | Folder with the operator's texts, product name and footer; defaults to `inhalte/`. See [operator content](content.md) | No |
 | `PORT` | Listening port | Container defaults to `3000` |
@@ -281,6 +282,7 @@ commit or image.
 | Docker COPY reports missing content files | `inhalte/` is committed and included in the build context |
 | Advice loses its expected context, or the name or footer is neutral | Server log for `Inhalte unvollständig`; the files exist in `/app/inhalte/` and are readable by the `node` user |
 | Catalogue refresh fails | The previous catalogue remains available; retry after resolving the request failure |
+| Many people in one room get "nicht verfügbar" | AI requests answer 429: see [workshops and load test](#workshops-and-load-test) |
 | Proxy reports no available server | Container logs, listening port, and image health status |
 | No sign-in link appears | Server log line `Konten deaktiviert. Fehlende Einstellungen: …` |
 | Account pages fail after deploy | Server log for `Datenbankmigration fehlgeschlagen`, database reachability from the container |
@@ -319,11 +321,11 @@ including scheme and non-default port. The configured account URL must use HTTPS
 in production.
 
 Each process additionally accepts at most 1,200 AI requests per 15 minutes and
-8 simultaneous provider calls by default. Eight slots accommodate five category
-explanations together with the initial chat and catalogue. Lowering this limit
-can cause transient 429 responses during that flow; failed explanations can be
-retried by returning to the results. The limits can be lowered or raised with
-`KI_GLOBAL_MAX_REQUESTS` and `KI_MAX_PARALLEL`. Invalid values retain defaults.
+8 simultaneous provider calls by default. When all slots are taken, a request
+waits in arrival order for up to 90 seconds and answers 429 only after that, or
+earlier when the browser gives up. The limits can be lowered or raised with
+`KI_IP_MAX_REQUESTS`, `KI_GLOBAL_MAX_REQUESTS` and `KI_MAX_PARALLEL`; see
+[workshops and load test](#workshops-and-load-test). Invalid values retain defaults.
 Requests already rejected by their identity limit do not consume the shared
 budget. Provider calls have a 120-second timeout and SDK retries are disabled;
 the catalogue UI still has its bounded retry policy.
@@ -373,6 +375,52 @@ provider call. Send 121, each with a different forged `X-Real-IP`. The 121st
 must return 429, and a request from another network must still return 200. This
 blocks your own address from AI for 15 minutes. If the application does not use
 the header, it blocks anonymous AI for every visitor for that time.
+
+## Workshops and load test
+
+In a workshop, many people use the app at the same time, usually from one
+office IP address. Each person sends about nine AI requests: five category
+explanations at once when the results appear, the first chat reply and
+catalogue together, then a chat reply and a catalogue update per follow-up. The
+defaults do not cover 40 people behind one address: their explanations alone use
+200 of the 120 anonymous requests that address may send per 15 minutes.
+
+Recommended settings for up to 40 simultaneous people:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `KI_IP_MAX_REQUESTS` | `600` | 40 people × about 9 requests, with room for retries |
+| `KI_MAX_PARALLEL` | `32` | 200 explanations at once finish within the 90-second wait |
+| `KI_GLOBAL_MAX_REQUESTS` | default (1,200) | Already above 360 requests |
+
+Provider rate limits (requests and tokens per minute) apply on top; check your
+provider account's limits for 32 parallel requests. Set the trusted proxy
+header so that visitors outside the workshop keep their own counters.
+
+[scripts/lasttest.mjs](../scripts/lasttest.mjs) simulates this: each user loads
+the pages, requests the five explanations at once, starts the advice (chat and
+catalogue together), sends one follow-up and updates the catalogue. All users
+start together and run from the machine of the script, so they share its address:
+
+```bash
+node scripts/lasttest.mjs https://kompass.example.org --nutzer 40
+```
+
+Every AI request reaches the configured provider and costs money. Options:
+`--ueber <s>` spreads the start, `--pause <s>` sets the reading time between steps
+(default 5), and `--cookie '<Cookie header>'` sends a signed-in member's cookie
+with every request, so member limits apply to that one account. The script exits
+with 1 when a user did not finish. Watch the server meanwhile, for example with
+`docker stats`, and the `KI-Nutzung` log lines.
+
+Results with a local provider stub that answers explanations in 4 s, chat in 8 s
+and catalogues in 20 s (40 users, all at once, 2 s between steps):
+
+| Settings | Users finished | Explanations refused (429) | Slowest explanation |
+| --- | --- | --- | --- |
+| Previous version, defaults | 0 of 40 | 192 of 200 at once | — |
+| Defaults | 0 of 40 | 80 of 200 (address limit) | 61 s, waiting for slots |
+| `KI_IP_MAX_REQUESTS=600`, `KI_MAX_PARALLEL=32` | 40 of 40, no errors | 0 | 29 s |
 
 ## Before promoting a hosted deployment
 

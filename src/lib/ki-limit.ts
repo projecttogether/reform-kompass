@@ -34,7 +34,8 @@ function begrenzt(warten: number) {
 /** Returns a 429 response when the caller exceeded its AI request limit, otherwise null. */
 export async function pruefeKiLimit(req: Request): Promise<Response | null> {
   let schluessel = `ip:${clientIp(req.headers)}`;
-  let grenze: { max: number; fensterMs: number } = KI_LIMITS.anonym;
+  // Workshops with many participants behind one address can raise the anonymous limit.
+  let grenze: { max: number; fensterMs: number } = { ...KI_LIMITS.anonym, max: ganzzahl("KI_IP_MAX_REQUESTS", KI_LIMITS.anonym.max, 100_000) };
   try {
     const dienste = getKontoDienste();
     if (dienste) {
@@ -50,11 +51,40 @@ export async function pruefeKiLimit(req: Request): Promise<Response | null> {
   return gesamt === null ? null : begrenzt(gesamt);
 }
 
-const parallel = globalThis as typeof globalThis & { __kompassKiAktiv?: number };
-/** Hold a slot until the provider response (including a stream) ends. */
-export function reserviereKiAnfrage(req: Request): { signal: AbortSignal; beenden: () => void } | Response {
-  if ((parallel.__kompassKiAktiv ?? 0) >= ganzzahl("KI_MAX_PARALLEL", 8, 64)) return begrenzt(1);
-  parallel.__kompassKiAktiv = (parallel.__kompassKiAktiv ?? 0) + 1;
+/**
+ * How long a request waits for a free provider slot before it answers 429. When many people
+ * finish the questionnaire together, each results page asks for up to five explanations at once.
+ */
+export const KI_WARTEZEIT_MS = 90_000;
+
+const parallel = globalThis as typeof globalThis & { __kompassKiAktiv?: number; __kompassKiWartende?: (() => void)[] };
+const wartende = () => (parallel.__kompassKiWartende ??= []);
+
+/** Waits in arrival order for a free slot, false after the wait time or when the browser gives up. */
+function warteAufSlot(req: Request, wartezeitMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const aufraeumen = () => { clearTimeout(timer); req.signal.removeEventListener("abort", aufgeben); };
+    const weiter = () => { aufraeumen(); resolve(true); };
+    const aufgeben = () => {
+      const i = wartende().indexOf(weiter);
+      if (i >= 0) wartende().splice(i, 1);
+      aufraeumen();
+      resolve(false);
+    };
+    const timer = setTimeout(aufgeben, wartezeitMs);
+    req.signal.addEventListener("abort", aufgeben, { once: true });
+    wartende().push(weiter);
+  });
+}
+
+/** Hold a slot until the provider response (including a stream) ends; waits for one while all are taken. */
+export async function reserviereKiAnfrage(req: Request, wartezeitMs = KI_WARTEZEIT_MS): Promise<{ signal: AbortSignal; beenden: () => void } | Response> {
+  if (req.signal.aborted) return begrenzt(1);
+  if ((parallel.__kompassKiAktiv ?? 0) < ganzzahl("KI_MAX_PARALLEL", 8, 64) && wartende().length === 0) {
+    parallel.__kompassKiAktiv = (parallel.__kompassKiAktiv ?? 0) + 1;
+  } else if (!await warteAufSlot(req, wartezeitMs)) {
+    return begrenzt(1);
+  } // Otherwise a finished request handed its slot over; the count stays.
   let beendet = false;
   return {
     // Websuche im Chat und längere Kataloge brauchen mehr als eine Minute.
@@ -62,7 +92,9 @@ export function reserviereKiAnfrage(req: Request): { signal: AbortSignal; beende
     beenden() {
       if (beendet) return;
       beendet = true;
-      parallel.__kompassKiAktiv = Math.max(0, (parallel.__kompassKiAktiv ?? 1) - 1);
+      const naechste = wartende().shift();
+      if (naechste) naechste();
+      else parallel.__kompassKiAktiv = Math.max(0, (parallel.__kompassKiAktiv ?? 1) - 1);
     },
   };
 }

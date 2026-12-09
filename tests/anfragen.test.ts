@@ -14,7 +14,7 @@ import { waehleKiVerlauf } from "../src/lib/ki-verlauf";
 import { POST as chat } from "../src/app/api/chat/route";
 import { POST as katalog } from "../src/app/api/katalog/route";
 import { POST as erklaerung } from "../src/app/api/erklaerung/route";
-import { setzeEnv } from "./fixtures";
+import { settle, setzeEnv } from "./fixtures";
 
 test("body limits count streamed UTF-8 bytes, cancel early, and reject malformed input", async () => {
   const text = JSON.stringify({ text: "ä" });
@@ -98,15 +98,48 @@ test("rotating untrusted headers cannot reset limits; the global cap covers trus
   assert.equal((await pruefeKiLimit(new Request("http://localhost", { headers: { "x-real-ip": "192.0.2.3" } })))?.status, 429);
 });
 
-test("provider slots remain occupied until released and release is idempotent", (t) => {
-  const old = process.env.KI_MAX_PARALLEL; process.env.KI_MAX_PARALLEL = "1";
-  t.after(() => { if (old === undefined) delete process.env.KI_MAX_PARALLEL; else process.env.KI_MAX_PARALLEL = old; });
-  const slot = reserviereKiAnfrage(new Request("http://localhost"));
+test("KI_IP_MAX_REQUESTS sets the anonymous limit per address, for workshops behind one address", async (t) => {
+  setzeKontoDiensteFuerTests(null); kiLimiter().zuruecksetzen();
+  t.after(() => { kiLimiter().zuruecksetzen(); setzeKontoDiensteFuerTests(undefined); });
+  setzeEnv(t, { TRUSTED_PROXY_IP_HEADER: "x-real-ip", KI_GLOBAL_MAX_REQUESTS: undefined, KI_IP_MAX_REQUESTS: String(KI_LIMITS.anonym.max + 2) });
+  const vonBuero = () => pruefeKiLimit(new Request("http://localhost", { headers: { "x-real-ip": "198.51.100.7" } }));
+  for (let i = 0; i < KI_LIMITS.anonym.max + 2; i++) assert.equal(await vonBuero(), null);
+  assert.equal((await vonBuero())?.status, 429);
+});
+
+test("requests wait for a taken provider slot and get it in arrival order; release is idempotent", async (t) => {
+  setzeEnv(t, { KI_MAX_PARALLEL: "1" });
+  const slot = await reserviereKiAnfrage(new Request("http://localhost"));
   assert.ok(!(slot instanceof Response));
-  assert.equal((reserviereKiAnfrage(new Request("http://localhost")) as Response).status, 429);
+  const reihenfolge: string[] = [];
+  const zweite = reserviereKiAnfrage(new Request("http://localhost")).then((s) => { reihenfolge.push("zweite"); return s; });
+  const dritte = reserviereKiAnfrage(new Request("http://localhost")).then((s) => { reihenfolge.push("dritte"); return s; });
+  await settle();
+  assert.deepEqual(reihenfolge, [], "both wait while the slot is taken");
   slot.beenden(); slot.beenden();
-  const next = reserviereKiAnfrage(new Request("http://localhost"));
-  assert.ok(!(next instanceof Response)); next.beenden();
+  const zweiterSlot = await zweite;
+  assert.ok(!(zweiterSlot instanceof Response));
+  await settle();
+  assert.deepEqual(reihenfolge, ["zweite"], "a second release does not free another slot");
+  zweiterSlot.beenden();
+  const dritterSlot = await dritte;
+  assert.ok(!(dritterSlot instanceof Response)); dritterSlot.beenden();
+  const frei = await reserviereKiAnfrage(new Request("http://localhost"), 0);
+  assert.ok(!(frei instanceof Response), "all slots are free again"); frei.beenden();
+});
+
+test("a waiting request answers 429 after the wait time or when the browser gives up, and leaves the queue", async (t) => {
+  setzeEnv(t, { KI_MAX_PARALLEL: "1" });
+  const slot = await reserviereKiAnfrage(new Request("http://localhost"));
+  assert.ok(!(slot instanceof Response));
+  assert.equal(((await reserviereKiAnfrage(new Request("http://localhost"), 10)) as Response).status, 429);
+  const abbruch = new AbortController();
+  const aufgegeben = reserviereKiAnfrage(new Request("http://localhost", { signal: abbruch.signal }));
+  abbruch.abort();
+  assert.equal(((await aufgegeben) as Response).status, 429);
+  slot.beenden();
+  const frei = await reserviereKiAnfrage(new Request("http://localhost"), 0);
+  assert.ok(!(frei instanceof Response), "neither left a place in the queue that takes the freed slot"); frei.beenden();
 });
 
 test("malformed, oversized and unsupported AI input never reaches a provider", async (t) => {
