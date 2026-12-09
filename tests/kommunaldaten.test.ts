@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import kommunen from "../src/data/kommunen.json";
 import grunddaten from "../src/data/kommunen-grunddaten.json";
-import { anzeigeText, kurzAnzeige, nameAnzeige, type Kommune } from "../src/lib/kommunen";
+import { anzeigeText, kurzAnzeige, type Kommune } from "../src/lib/kommunen";
+import { kurzName } from "../src/components/check/kommune-input";
 import { findeGrunddaten, formatiereKommunaldaten, GRUNDDATEN_STAND } from "../src/lib/kommunaldaten";
 import { GET } from "../src/app/api/kommunaldaten/route";
 
@@ -12,15 +13,17 @@ test("every selectable municipality has a unique display text and official base 
   for (const text of texte) assert.ok(findeGrunddaten(text), `no base data for ${text}`);
 });
 
-test("narrow headers show the municipality name without additions, district and state", () => {
-  assert.equal(kurzAnzeige("Neustadt an der Weinstraße, Stadt, Neustadt an der Weinstraße, kreisfreie Stadt (Rheinland-Pfalz)"), "Neustadt an der Weinstraße");
-  assert.equal(kurzAnzeige("Garmisch-Partenkirchen, M, Garmisch-Partenkirchen (Bayern)"), "Garmisch-Partenkirchen");
-  assert.equal(kurzAnzeige("Münster (Hessen), Darmstadt-Dieburg (Hessen)"), "Münster (Hessen)", "a bracketed part of the name stays");
-  assert.equal(kurzAnzeige("Neuenkirchen (Amt Landhagen), Vorpommern-Greifswald (Mecklenburg-Vorpommern)"), "Neuenkirchen (Amt Landhagen)");
-  assert.equal(kurzAnzeige("  Stadtverwaltung Musterhausen "), "Stadtverwaltung Musterhausen", "free text stays as entered");
-  assert.equal(kurzAnzeige("(Hessen)"), "(Hessen)", "never shortened to nothing");
+test("narrow headers shorten catalogue municipalities and keep free text as typed", () => {
+  assert.equal(kurzName("Neustadt an der Weinstraße, Stadt, Neustadt an der Weinstraße, kreisfreie Stadt (Rheinland-Pfalz)"), "Neustadt an der Weinstraße");
+  assert.equal(kurzName("Münster (Hessen), Darmstadt-Dieburg (Hessen)"), "Münster (Hessen)", "a bracketed part of the name stays");
+  assert.equal(kurzName("Neuenkirchen (Amt Landhagen), Vorpommern-Greifswald (Mecklenburg-Vorpommern)"), "Neuenkirchen (Amt Landhagen)");
+  assert.equal(kurzName("Frankfurt (Oder)"), "Frankfurt (Oder)", "free text keeps its brackets");
+  assert.equal(kurzName("Stadt Musterhausen, Amt Nord"), "Stadt Musterhausen, Amt Nord", "free text keeps its commas");
+  assert.equal(kurzName("  Landkreis Harburg "), "Landkreis Harburg");
   for (const kommune of kommunen as Kommune[]) {
-    assert.equal(kurzAnzeige(anzeigeText(kommune)), nameAnzeige(kommune).split(", ")[0], anzeigeText(kommune));
+    const kurz = kurzName(anzeigeText(kommune));
+    assert.equal(kurz, kurzAnzeige(kommune), anzeigeText(kommune));
+    assert.ok(kurz && !kurz.includes(", "), anzeigeText(kommune));
   }
 });
 

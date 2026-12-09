@@ -18,7 +18,7 @@ import { einleitung, fortsetzbareAntwort, sichtbarerText } from "@/lib/beratung"
 import { useBeratung } from "./use-beratung";
 import { KatalogSidebar } from "./katalog-sidebar";
 import { exportiereErgebnis, exportiereVollbericht } from "./pdf-export";
-import { KommuneInput } from "./kommune-input";
+import { KommuneInput, kurzName } from "./kommune-input";
 import { ChatEingabe } from "./chat-eingabe";
 import { ladeSitzung, loescheSitzung, speichereSitzung } from "./sitzungsspeicher";
 import { useBewertungSpeicher } from "./use-bewertung-speicher";
@@ -28,7 +28,6 @@ import { DatenschutzHinweis, type DatenschutzAngaben } from "@/components/datens
 import { LogoLink, useProduktname } from "@/components/marke";
 import type { BewertungStand } from "@/lib/bewertung";
 import { kontoBrowser } from "@/lib/konto-browser";
-import { kurzAnzeige } from "@/lib/kommunen";
 import type { Profil } from "@/lib/konten";
 
 type Phase = "kontext" | "assessment" | "ergebnis" | "chat";
@@ -155,8 +154,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Every step and every question starts at the top. The browser's back button still
-  // restores the position it saved for that history entry.
+  // Every step and every question starts at the top.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [phase, aktuelleFrageIndex]);
@@ -247,7 +245,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
   // Narrow screens show municipality and level as one short line below the logo (globals.css).
   const kopfSchmal = (
     <div className="kopf-schmal" title={kommune || undefined}>
-      {kommune && <>{kurzAnzeige(kommune)} · </>}
+      {kommune.trim() && <><span className="kopf-schmal-kommune">{kurzName(kommune)}</span><span aria-hidden="true">·</span></>}
       <span style={{ color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
     </div>
   );

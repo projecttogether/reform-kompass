@@ -75,14 +75,16 @@
 @media (max-width: 767px) {
   /* iOS Safari zooms into a focused field whose text is smaller than 16px. */
   input, select, textarea { font-size: 16px !important; }
+  .code-eingabe { font-size: 22px !important; }
 
   .check-kopf { flex-wrap: wrap; row-gap: 6px; }
   .kopf-breit { display: none; }
+  /* Only the municipality shortens with an ellipsis; the level always stays whole. */
   .kopf-schmal {
-    display: block; flex-basis: 100%; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 12px; color: rgba(255,255,255,0.7);
+    display: flex; gap: 0.4em; flex-basis: 100%; min-width: 0;
+    white-space: nowrap; font-size: 12px; color: rgba(255,255,255,0.7);
   }
+  .kopf-schmal-kommune { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* Privacy policy and terms from the operator's content folder (/datenschutz, /nutzungsbedingungen) */

@@ -2,10 +2,16 @@
 
 import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import kommunenDaten from "@/data/kommunen.json";
-import { anzeigeText, kreisAnzeige, nameAnzeige, type Kommune as Eintrag } from "@/lib/kommunen";
+import { anzeigeText, kreisAnzeige, kurzAnzeige, nameAnzeige, type Kommune as Eintrag } from "@/lib/kommunen";
 
 const KOMMUNEN = kommunenDaten as Eintrag[];
-const ANZEIGETEXTE = new Set(KOMMUNEN.map(anzeigeText));
+const NACH_ANZEIGETEXT = new Map(KOMMUNEN.map((k) => [anzeigeText(k), k]));
+
+/** Name für schmale Seitenköpfe: eine Gemeinde aus dem Verzeichnis gekürzt, Freitext so, wie er eingegeben wurde. */
+export function kurzName(text: string): string {
+  const kommune = NACH_ANZEIGETEXT.get(text.trim());
+  return kommune ? kurzAnzeige(kommune) : text.trim();
+}
 
 function normalize(s: string) {
   return s.toLowerCase().replace(/,\s*/g, " ").trim();
@@ -28,7 +34,7 @@ type Grunddaten = { gefunden: true; kurzfassung: string; quelle: string } | { ge
 
 // Zeigt die amtlichen Grunddaten, die die Beratung zur gewählten Gemeinde verwendet.
 function GrunddatenHinweis({ value }: { value: string }) {
-  const gewaehlt = ANZEIGETEXTE.has(value);
+  const gewaehlt = NACH_ANZEIGETEXT.has(value);
   const [daten, setDaten] = useState<{ name: string; grunddaten: Grunddaten } | null>(null);
 
   useEffect(() => {
