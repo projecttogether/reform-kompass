@@ -449,3 +449,58 @@ test("an incomplete follow-up is not interpreted, and its visible text hides the
   assert.equal(fortsetzbareAntwort(beratung.getSnapshot().messages), 1);
   assert.equal(fortsetzbareAntwort([...beratung.getSnapshot().messages, { role: "user", content: "Weiter" }]), -1);
 });
+
+test("catalogue requests leave out an incomplete reply, and a failed continuation keeps a queued refresh waiting", async () => {
+  const histories: Nachricht[][] = [];
+  const antworten: (ChatAntwort | Error)[] = [halb("Das braucht ein Mandat. [KATALOG_AKTUALISIEREN]"), new Error("offline"), fertig("Und Zeit.")];
+  const beratung = setup({
+    chat: async () => { const a = antworten.shift()!; if (a instanceof Error) throw a; return a; },
+    katalog: async (_, history) => { histories.push(history); return katalog(); },
+  });
+  await beratung.sendMessage("Frage");
+  await beratung.refreshKatalog();
+  assert.deepEqual(histories[0].map((m) => m.content), ["Frage"], "a manual refresh sends the conversation without the incomplete reply");
+  await beratung.fortsetzen(); await settle();
+  assert.equal(histories.length, 1, "the failed continuation does not release the requested refresh");
+  await beratung.fortsetzen(); await settle();
+  assert.equal(histories.length, 2);
+  assert.deepEqual(histories[1].map((m) => m.content), ["Frage", "Das braucht ein Mandat. Und Zeit."]);
+});
+
+test("a failed retry or a continuation without new text keeps the incomplete reply", async () => {
+  const antworten: (ChatAntwort | Error)[] = [halb("Gut"), new Error("offline"), halb("Ein Teil der Antw"), halb("")];
+  const beratung = setup({ chat: async () => { const a = antworten.shift()!; if (a instanceof Error) throw a; return a; } });
+  await beratung.sendMessage("Frage");
+  const kurz = beratung.getSnapshot().messages[1];
+  await beratung.fortsetzen();
+  assert.deepEqual(beratung.getSnapshot().messages[1], kurz, "a reply without a whole word stays when answering it again fails");
+  assert.equal(fortsetzbareAntwort(beratung.getSnapshot().messages), 1);
+
+  await beratung.sendMessage("Zweite Frage");
+  const teil = beratung.getSnapshot().messages.at(-1)!;
+  await beratung.fortsetzen();
+  const messages = beratung.getSnapshot().messages;
+  assert.deepEqual(messages.at(-2), teil, "a continuation that breaks off without text keeps the whole reply");
+  assert.equal(messages.at(-1)?.error, true);
+});
+
+test("a refresh requested at the end of an incomplete reply survives a reload", async () => {
+  let kataloge = 0;
+  const beratung = createBeratung({ erklaerung: async () => "Einschätzung", chat: async () => fertig("Mandat einholen."), katalog: async () => { kataloge++; return katalog("Neu"); } });
+  beratung.restoreKontext(kontext, [{ role: "user", content: "Frage" }, { role: "assistant", content: "Das braucht ein Mandat. [KATALOG_AKTUALISIEREN]", unvollstaendig: true }], katalog(), true);
+  await beratung.fortsetzen(); await settle();
+  assert.equal(beratung.getSnapshot().messages.at(-1)?.content, "Das braucht ein Mandat. Mandat einholen.");
+  assert.equal(kataloge, 1);
+});
+
+test("a continuation that starts with a list keeps its line breaks", async () => {
+  const antworten: ChatAntwort[] = [halb("Drei Schritte helfen: "), fertig("\n\n1. Leitung gewinnen.")];
+  let sende!: (partial: string) => void;
+  const beratung = setup({ chat: async (_, __, ___, onChunk) => { sende = onChunk; return antworten.shift()!; } });
+  await beratung.sendMessage("Was tun?");
+  const fortgesetzt = beratung.fortsetzen();
+  sende("\n\n1. Leitung");
+  assert.equal(beratung.getSnapshot().streamContent, "Drei Schritte helfen: \n\n1. Leitung");
+  await fortgesetzt;
+  assert.equal(beratung.getSnapshot().messages.at(-1)?.content, "Drei Schritte helfen: \n\n1. Leitung gewinnen.");
+});

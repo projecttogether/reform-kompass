@@ -182,11 +182,13 @@ shows a notice and offers to continue the last reply. Continuing sends the
 conversation with the reply cut at its last complete word, plus a fixed request
 to continue that never becomes part of the conversation, and appends the new
 text to the same message; a reply without a complete word is requested again.
-A failed continuation adds the usual error notice and leaves the reply
-continuable. An incomplete reply refreshes no catalogue: a refresh it requests,
-or one postponed for it, runs once the reply is complete. Saved and tab state
-keep the mark, so the reply can be continued after a reload; returning to the
-conversation does not continue it automatically.
+A failed continuation, or one that breaks off without new text, adds the usual
+error notice and leaves the reply as it was and continuable. An incomplete reply
+refreshes no catalogue: a refresh it requests, or one postponed for it, runs
+once the reply is complete, also after a reload. Catalogue requests leave an
+incomplete reply out of the conversation. Saved and tab state keep the mark, so
+the reply can be continued after a reload; returning to the conversation does
+not continue it automatically.
 
 The catalogue module accepts a nonempty list with nonblank titles and
 descriptions, canonical German category labels, and valid classifications. A
