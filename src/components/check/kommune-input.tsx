@@ -7,10 +7,27 @@ import { anzeigeText, kreisAnzeige, kurzAnzeige, nameAnzeige, type Kommune as Ei
 const KOMMUNEN = kommunenDaten as Eintrag[];
 const NACH_ANZEIGETEXT = new Map(KOMMUNEN.map((k) => [anzeigeText(k), k]));
 
-/** Name für schmale Seitenköpfe: eine Gemeinde aus dem Verzeichnis gekürzt, Freitext so, wie er eingegeben wurde. */
+// Kurzformen, die zwei Gemeinden eines Kreises teilen, etwa "Garding, Stadt" und "Garding, Kirchspiel".
+const kreisUndKurz = (k: Eintrag) => `${k.kreis}|${kurzAnzeige(k)}`;
+const KURZ_DOPPELT = (() => {
+  const gesehen = new Set<string>();
+  const doppelt = new Set<string>();
+  for (const k of KOMMUNEN) {
+    const schluessel = kreisUndKurz(k);
+    if (gesehen.has(schluessel)) doppelt.add(schluessel);
+    gesehen.add(schluessel);
+  }
+  return doppelt;
+})();
+
+/**
+ * Name für schmale Seitenköpfe: eine Gemeinde aus dem Verzeichnis gekürzt, außer die Kurzform
+ * wäre im selben Kreis doppelt; Freitext so, wie er eingegeben wurde.
+ */
 export function kurzName(text: string): string {
   const kommune = NACH_ANZEIGETEXT.get(text.trim());
-  return kommune ? kurzAnzeige(kommune) : text.trim();
+  if (!kommune) return text.trim();
+  return KURZ_DOPPELT.has(kreisUndKurz(kommune)) ? nameAnzeige(kommune) : kurzAnzeige(kommune);
 }
 
 function normalize(s: string) {
