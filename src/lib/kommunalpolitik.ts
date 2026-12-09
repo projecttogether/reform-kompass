@@ -40,7 +40,7 @@ const MAX_SEITEN = 6;
 /** So lange wartet eine Beratungsanfrage höchstens auf Daten, die noch geladen werden. */
 export const WARTEZEIT_BERATUNG_MS = 5000;
 const MAX_DOKUMENTE = 12;
-const UA = "Reform-Kompass/0.1 (https://github.com/projecttogether/reform-kompass)";
+const UA = "VerwaltungsKompass/0.1 (https://github.com/projecttogether/verwaltungskompass)";
 
 const KOERPERSCHAFTEN = oparl.koerperschaften as Record<string, { name: string; paper: string }>;
 

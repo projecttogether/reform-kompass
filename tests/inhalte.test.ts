@@ -41,7 +41,7 @@ test("operator content replaces the texts but never the reply protocol", (t) => 
 
 test("missing content is reported at start and leaves neutral defaults", (t) => {
   const ordner = inhalte(t, { "system-prompt.md": "  \n" });
-  assert.deepEqual(leseBetreiber(), { name: "Reform-Kompass", fusszeile: [] });
+  assert.deepEqual(leseBetreiber(), { name: "VerwaltungsKompass", fusszeile: [] });
   assert.ok(readAdvicePrompt().includes(ANTWORTPROTOKOLL));
   const warnungen: string[] = [];
   t.mock.method(console, "warn", (text: string) => { warnungen.push(text); });
@@ -54,7 +54,7 @@ test("invalid operator settings are rejected as a whole", (t) => {
   const zeile = (url: string) => JSON.stringify({ name: "X", fusszeile: [{ text: "T", link: { text: "L", url } }] });
   for (const datei of [zeile("javascript:alert(1)"), zeile("http://example.org"), zeile("//example.org"), '{"name":""}', '{"name":"X","unbekannt":1}', "{"]) {
     inhalte(t, { "system-prompt.md": "A", "knowledge-base.md": "B", "betreiber.json": datei });
-    assert.deepEqual(leseBetreiber(), { name: "Reform-Kompass", fusszeile: [] }, datei);
+    assert.deepEqual(leseBetreiber(), { name: "VerwaltungsKompass", fusszeile: [] }, datei);
     assert.equal(fehlendeInhalte().length, 1, datei);
   }
 });

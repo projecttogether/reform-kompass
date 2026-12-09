@@ -22,7 +22,7 @@ from pathlib import Path
 
 ZIEL = Path(__file__).resolve().parent.parent / "src" / "data" / "oparl-koerperschaften.json"
 GEMEINDEN = Path(__file__).resolve().parent.parent / "src" / "data" / "kommunen-grunddaten.json"
-UA = "Reform-Kompass/0.1 (https://github.com/projecttogether/reform-kompass)"
+UA = "VerwaltungsKompass/0.1 (https://github.com/projecttogether/verwaltungskompass)"
 
 
 def hole(url, timeout=25):

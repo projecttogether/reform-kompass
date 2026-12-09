@@ -24,7 +24,7 @@ const betreiberSchema = z.strictObject({
 
 export type Betreiber = z.output<typeof betreiberSchema>;
 
-const STANDARD: Betreiber = { name: "Reform-Kompass", fusszeile: [] };
+const STANDARD: Betreiber = { name: "VerwaltungsKompass", fusszeile: [] };
 
 /** KOMPASS_INHALTE_DIR, or inhalte/ in the working directory. */
 export function inhalteOrdner(): string {

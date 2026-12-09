@@ -24,7 +24,7 @@ export function erstelleAuth(options: { db: Datenbank; secret: string; baseURL: 
   // A full limiter refuses new addresses, so the day-long counter gets more room.
   const proTag = erstelleLimiter(uhr, 100_000);
   return betterAuth({
-    appName: "Reform-Kompass",
+    appName: "VerwaltungsKompass",
     baseURL: options.baseURL,
     basePath: "/api/auth",
     secret: options.secret,

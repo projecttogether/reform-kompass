@@ -2,7 +2,7 @@
 
 ## Project context
 
-Reform-Kompass is a public self-assessment and advice prototype for German
+VerwaltungsKompass is a public self-assessment and advice prototype for German
 municipal administrations. It uses Next.js 16, React 19, TypeScript, and Node.js
 22. The questionnaire works without AI keys, accounts, or a database. Optional
 member accounts use PostgreSQL (Drizzle ORM), Better Auth with email one-time

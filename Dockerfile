@@ -16,7 +16,7 @@ COPY . .
 RUN mkdir -p public && npm run build
 
 FROM base AS runner
-LABEL org.opencontainers.image.source="https://github.com/projecttogether/reform-kompass" \
+LABEL org.opencontainers.image.source="https://github.com/projecttogether/verwaltungskompass" \
       org.opencontainers.image.licenses="Apache-2.0"
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \

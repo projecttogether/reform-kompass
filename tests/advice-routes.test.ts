@@ -182,7 +182,7 @@ test("OpenAI receives the same cached advice prompt, the effort and the conversa
   assert.equal(chatBody.model, "openai-test-modell");
   assert.equal(chatBody.store, false, "responses are not stored by the provider");
   assert.equal(chatBody.stream, true);
-  assert.equal(chatBody.prompt_cache_key, "reform-kompass-beratung");
+  assert.equal(chatBody.prompt_cache_key, "verwaltungskompass-beratung");
   assert.deepEqual(chatBody.reasoning, { effort: "medium" });
   assert.equal(chatBody.max_output_tokens, 5000);
   const [gemeinsam, anfrage, ...verlauf] = chatBody.input!;

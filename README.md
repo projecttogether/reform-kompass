@@ -1,13 +1,13 @@
-# Reform-Kompass
+# VerwaltungsKompass
 
-Reform-Kompass helps employees of German municipal administrations assess how far
+VerwaltungsKompass helps employees of German municipal administrations assess how far
 their administration has modernized and identify practical next steps. It
 combines a 15-question self-assessment with optional AI explanations, advice, and
 an action catalogue.
 
 The initiative Re:Form of [ProjectTogether](https://projecttogether.org) develops
-it and runs it as VerwaltungsKompass. This repository holds the application with
-neutral example content. Every operator brings their own advice texts, name and
+and runs it. This repository holds the application with neutral example
+content. Every operator brings their own advice texts, name and
 logos; see [operator content](docs/content.md).
 
 The application interface, runtime AI content, and generated advice are in
@@ -98,7 +98,7 @@ runs as the `node` user, and includes a health check. It builds without AI keys;
 configure keys only at runtime. Every passing push to `main` publishes the image:
 
 ```bash
-docker run --rm --init --publish 127.0.0.1:3000:3000 ghcr.io/projecttogether/reform-kompass:main
+docker run --rm --init --publish 127.0.0.1:3000:3000 ghcr.io/projecttogether/verwaltungskompass:main
 ```
 
 Use your own content with a small image on top or with mounted folders; see

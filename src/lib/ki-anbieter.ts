@@ -40,7 +40,7 @@ export interface KiNutzung {
 }
 
 /** OpenAI routes requests with the same key and prefix to the same cache. */
-const OPENAI_CACHE_SCHLUESSEL = "reform-kompass-beratung";
+const OPENAI_CACHE_SCHLUESSEL = "verwaltungskompass-beratung";
 
 async function* anthropicText(ki: KiEinstellungen, auftrag: KiAuftrag, nutzung: KiNutzung): AsyncGenerator<string> {
   const client = new Anthropic({ apiKey: ki.apiKey, timeout: 120_000, maxRetries: 0 });
