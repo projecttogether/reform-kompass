@@ -193,6 +193,24 @@ test("duplicate sends are blocked and error messages are not sent back to the mo
   assert.deepEqual(histories[1].map((m) => m.content), ["Erste Frage", "Zweite Frage"]);
 });
 
+async function einstieg(werte: Partial<BeratungKontext>) {
+  const gesendet: Nachricht[][] = [];
+  const beratung = createBeratung({ erklaerung: async () => "Einschätzung", chat: async (_, messages) => { gesendet.push(messages); return "Antwort"; }, katalog: async () => katalog() });
+  beratung.setKontext({ ...kontext, ...werte }, true);
+  beratung.start();
+  await settle();
+  return gesendet[0][0].content;
+}
+
+test("the introduction names the municipality without a fixed article and invents no role", async () => {
+  for (const orgName of ["Flensburg, Stadt", "Averlak", "Landkreis Harburg"]) {
+    assert.equal(await einstieg({ orgName }), `Ich bin Amtsleitung im Bereich Personal. Meine Kommune: ${orgName}. Ich bewerte die Ebene: Gesamtverwaltung. Ich möchte jetzt mit der Beratung starten.`);
+  }
+  assert.equal(await einstieg({ positionFachbereich: "" }), "Ich bin Amtsleitung. Meine Kommune: Testkommune. Ich bewerte die Ebene: Gesamtverwaltung. Ich möchte jetzt mit der Beratung starten.");
+  assert.equal(await einstieg({ funktion: " " }), "Ich arbeite im Bereich Personal. Meine Kommune: Testkommune. Ich bewerte die Ebene: Gesamtverwaltung. Ich möchte jetzt mit der Beratung starten.");
+  assert.equal(await einstieg({ funktion: "", positionFachbereich: "" }), "Meine Kommune: Testkommune. Ich bewerte die Ebene: Gesamtverwaltung. Ich möchte jetzt mit der Beratung starten.");
+});
+
 test("restoring sends no second introduction, but an assessment restored before advice can start it", async () => {
   let chats = 0;
   const transport: BeratungTransport = { erklaerung: async () => "Einschätzung", chat: async () => { chats++; return "Antwort"; }, katalog: async () => katalog() };

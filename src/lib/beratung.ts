@@ -300,10 +300,14 @@ export function createBeratung(transport: BeratungTransport) {
         return;
       }
       gestartet = true;
-      const rolle = [kontext.funktion, kontext.positionFachbereich].filter(Boolean).join(" im Bereich ") || "Verwaltungsmitarbeitende:r";
+      // No article before the name, which may be "Flensburg, Stadt" or "Landkreis Harburg", and no
+      // invented role when the field is blank.
+      const funktion = kontext.funktion.trim();
+      const bereich = kontext.positionFachbereich.trim();
+      const person = funktion ? `Ich bin ${funktion}${bereich ? ` im Bereich ${bereich}` : ""}. ` : bereich ? `Ich arbeite im Bereich ${bereich}. ` : "";
       const ebeneLabel = EBENEN[kontext.ebene].label;
       void refreshKatalog(); // start catalog immediately, before chat sets chatLaed=true
-      void sendMessage(`Ich bin ${rolle} bei der ${kontext.orgName}. Ich bewerte die Ebene: ${ebeneLabel}. Ich möchte jetzt mit der Beratung starten.`);
+      void sendMessage(`${person}Meine Kommune: ${kontext.orgName}. Ich bewerte die Ebene: ${ebeneLabel}. Ich möchte jetzt mit der Beratung starten.`);
     },
     sendMessage,
     refreshKatalog,
