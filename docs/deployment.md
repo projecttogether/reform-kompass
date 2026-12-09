@@ -499,9 +499,31 @@ December 2026: 27 of 40 users finished without errors in 138 s.
   10 stopped at the 8,000-token output limit and could not be parsed, and 3
   used an unknown category. The script does not retry. The browser retries a
   failed catalogue up to three times and keeps the last accepted catalogue, if
-  any, when all attempts fail.
+  any, when all attempts fail. Since then, the catalogue limit is 16,000 tokens,
+  and a longer name of an area is accepted when its first word matches exactly
+  one label.
 - The test used 5.3 million input tokens (4.5 million read from the cache) and
   0.75 million output tokens.
+
+After the fix, the same test against a local production build with the same
+model, operator content and settings, December 2026: 40 of 40 users finished
+without errors in 145 s. Server load was measured in the hosted run above.
+
+| Step | Requests | Failed | p95 | Slowest |
+| --- | --- | --- | --- | --- |
+| Page `/` | 40 | 0 | 0.3 s | 0.4 s |
+| Page `/check` | 40 | 0 | 0.2 s | 0.2 s |
+| Explanations (5 at once per user) | 200 | 0 | 23 s | 25 s |
+| First chat reply | 40 | 0 | 44 s | 45 s |
+| First catalogue | 40 | 0 | 63 s | 75 s |
+| Follow-up chat reply | 40 | 0 | 26 s | 27 s |
+| Catalogue update | 40 | 0 | 28 s | 31 s |
+
+- No request answered 429, no provider call failed, and every catalogue was
+  accepted. Catalogues used up to 12,168 output tokens; 9 of 80 used more than
+  the old limit of 8,000.
+- The test used 6.1 million input tokens (5.3 million read from the cache) and
+  0.84 million output tokens.
 
 ## Before promoting a hosted deployment
 
