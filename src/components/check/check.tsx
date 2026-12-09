@@ -510,7 +510,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           {kopfSchmal}
         </div>
 
-        <div style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
+        <div className={aiEnabled ? "mit-beratung-leiste" : undefined} style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
           {hinweisWiederholen && (
             <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
               style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
@@ -519,8 +519,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           <h2 style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", letterSpacing: "0.06em", marginBottom: "14px" }}>
             Gesamtergebnis
           </h2>
-          {/* overflow: clip rounds the corners without becoming a scroll container, so the button below can stick. */}
-          <div style={{ background: "rgba(160,135,255,0.15)", border: "1px solid rgba(160,135,255,0.35)", borderRadius: "4px", overflow: "clip", marginBottom: "28px" }}>
+          <div style={{ background: "rgba(160,135,255,0.15)", border: "1px solid rgba(160,135,255,0.35)", borderRadius: "4px", overflow: "hidden", marginBottom: "28px" }}>
             <div style={{ padding: "28px 32px 22px" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
                 <span style={{ fontSize: "44px", fontWeight: 800, color: gesamtFarbe.dot, lineHeight: 1 }}>{scoreResult.prozent}%</span>
@@ -536,10 +535,9 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                 <div style={{ height: "100%", width: `${scoreResult.prozent}%`, background: gesamtFarbe.dot, borderRadius: "3px" }} />
               </div>
               {/* The advice is the core of the tool: offer it before the details, not only at the end.
-                  On a short screen the button sticks to the bottom edge until its place scrolls into view. */}
+                  Narrow and short screens show it in the bar fixed to the bottom edge instead (globals.css). */}
               {aiEnabled && (
-                <button onClick={zurBeratung} className="btn-primary"
-                  style={{ ...beratungKnopfStil, marginTop: "22px", position: "sticky", bottom: "12px", zIndex: 1, boxShadow: "0 4px 16px rgba(0,17,90,0.6)" }}>
+                <button onClick={zurBeratung} className="btn-primary beratung-im-ergebnis" style={{ ...beratungKnopfStil, marginTop: "22px" }}>
                   {messages.length > 0 ? "Zurück zur Beratung" : "Beratung & Maßnahmenkatalog starten"}
                 </button>
               )}
@@ -696,6 +694,13 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
             </p>
           )}
         </div>
+        {aiEnabled && (
+          <div className="beratung-leiste">
+            <button onClick={zurBeratung} className="btn-primary" style={{ ...beratungKnopfStil, width: "100%" }}>
+              {messages.length > 0 ? "Zurück zur Beratung" : "Beratung & Maßnahmenkatalog starten"}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
