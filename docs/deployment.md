@@ -423,6 +423,33 @@ and catalogues in 20 s (40 users, all at once, 2 s between steps):
 | Defaults | 0 of 40 | 80 of 200 (address limit) | 61 s, waiting for slots |
 | `KI_IP_MAX_REQUESTS=600`, `KI_MAX_PARALLEL=32` | 40 of 40, no errors | 0 | 29 s |
 
+Result against a small hosted deployment with the recommended settings and a
+fast Anthropic model (40 users at once from one address, 5 s between steps),
+December 2026: 27 of 40 users finished without errors in 138 s.
+
+| Step | Requests | Failed | p95 | Slowest |
+| --- | --- | --- | --- | --- |
+| Page `/` | 40 | 0 | 1.6 s | 1.7 s |
+| Page `/check` | 40 | 0 | 0.6 s | 0.7 s |
+| Explanations (5 at once per user) | 200 | 0 | 23 s | 26 s |
+| First chat reply | 40 | 0 | 43 s | 46 s |
+| First catalogue | 40 | 11 (HTTP 500) | 57 s | 62 s |
+| Follow-up chat reply | 29 | 0 | 23 s | 25 s |
+| Catalogue update | 29 | 2 (HTTP 500) | 29 s | 33 s |
+
+- No request answered 429 and no provider call failed. The median provider
+  call took 4 s per explanation, 10 s per chat reply and 27 s per catalogue; the
+  end-to-end times above also include waiting for a slot.
+- The highest samples (about every 5 s) were 36% CPU and 292 MiB for the app
+  container, and 9% CPU and 60 MiB for PostgreSQL.
+- All 13 failures were catalogues the app rejected as invalid model output:
+  10 stopped at the 8,000-token output limit and could not be parsed, and 3
+  used an unknown category. The script does not retry. The browser retries a
+  failed catalogue up to three times and keeps the last accepted catalogue, if
+  any, when all attempts fail.
+- The test used 5.3 million input tokens (4.5 million read from the cache) and
+  0.75 million output tokens.
+
 ## Before promoting a hosted deployment
 
 Publish operator-reviewed German privacy and imprint information, describe
