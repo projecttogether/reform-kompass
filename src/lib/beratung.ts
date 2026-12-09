@@ -15,11 +15,22 @@ export interface Nachricht {
   content: string;
   rueckfrage?: { frage: string; optionen: string[] };
   error?: boolean;
+  /**
+   * The reply stopped before its end, at the output limit or because the connection broke.
+   * `content` is the raw text received so far; `fortsetzen` continues it.
+   */
+  unvollstaendig?: boolean;
+}
+
+export interface ChatAntwort {
+  text: string;
+  /** False when the provider stopped at its output limit or the stream broke off. */
+  vollstaendig: boolean;
 }
 
 export interface BeratungTransport {
   erklaerung(kontext: BeratungKontext, kategorie: Kategorie, signal: AbortSignal): Promise<string>;
-  chat(kontext: BeratungKontext, messages: Nachricht[], signal: AbortSignal, onChunk: (partial: string) => void): Promise<string>;
+  chat(kontext: BeratungKontext, messages: Nachricht[], signal: AbortSignal, onChunk: (partial: string) => void): Promise<ChatAntwort>;
   katalog(kontext: BeratungKontext, messages: Nachricht[], signal: AbortSignal, bisherigerKatalog: Katalog | null): Promise<unknown>;
 }
 
@@ -43,6 +54,8 @@ function leererStand(): BeratungStand {
 // The reply protocol from beratung-protokoll.ts. This module is the only place that parses it.
 const RUECKFRAGE = "RÜCKFRAGE:";
 const KATALOG_MARKER = "[KATALOG_AKTUALISIEREN]";
+// Sent after an incomplete reply to continue it; it is not part of the conversation.
+const FORTSETZUNG = "Deine letzte Antwort wurde unterbrochen. Setze sie direkt nach ihrem letzten Wort fort, ohne etwas zu wiederholen und ohne Einleitung.";
 
 /** Text of an advice reply before its follow-up question; the question and its options render separately. */
 export function einleitung(nachricht: Nachricht): string {
@@ -65,6 +78,24 @@ export function sichtbarerStream(teil: string): string {
   const text = teil.replaceAll(KATALOG_MARKER, "");
   const schnitte = [text.indexOf(RUECKFRAGE), angeschnittenesToken(text, RUECKFRAGE), angeschnittenesToken(text, KATALOG_MARKER)].filter((i) => i >= 0);
   return schnitte.length > 0 ? text.slice(0, Math.min(...schnitte)).trimEnd() : text;
+}
+
+/** Text of a reply that can be shown; an incomplete reply shows what its stream showed. */
+export function sichtbarerText(nachricht: Nachricht): string {
+  return nachricht.unvollstaendig ? sichtbarerStream(nachricht.content) : nachricht.content;
+}
+
+/** Index of the reply that `fortsetzen` continues: an incomplete reply followed only by error notices, or -1. */
+export function fortsetzbareAntwort(messages: Nachricht[]): number {
+  const i = messages.findLastIndex((m) => !m.error);
+  return messages[i]?.role === "assistant" && messages[i].unvollstaendig ? i : -1;
+}
+
+// The text up to its last whitespace, so a continuation never starts inside a cut-off word;
+// empty without a complete word.
+function bisZumLetztenWort(text: string) {
+  const basis = text.slice(0, text.search(/\s\S*$/) + 1);
+  return basis.trim() ? basis : "";
 }
 
 function interpretiereAntwort(raw: string) {
@@ -199,46 +230,72 @@ export function createBeratung(transport: BeratungTransport) {
     }
   }
 
-  async function sendeAntwort(messages: Nachricht[]) {
-    if (!enabled || !kontext || stand.chatLaed || messages.at(-1)?.role !== "user") return;
+  /**
+   * Requests the reply to `bisher`, which ends with the user turn, and commits it after `bisher`.
+   * With `unvollstaendig`, the incomplete reply to that turn is continued: the new text is
+   * appended to it. An incomplete reply does not refresh the catalogue; a pending refresh waits
+   * for the complete reply.
+   */
+  async function antworte(bisher: Nachricht[], unvollstaendig?: Nachricht) {
+    if (!enabled || !kontext || stand.chatLaed || bisher.at(-1)?.role !== "user") return;
     const current = revision;
     const c = controller();
+    // Without a complete word there is nothing to continue from; the turn is answered again.
+    const basis = unvollstaendig ? bisZumLetztenWort(unvollstaendig.content) : "";
+    const verlauf = bisher.filter((m) => !m.error);
+    if (basis) verlauf.push({ role: "assistant", content: basis.trimEnd() }, { role: "user", content: FORTSETZUNG });
     // A pending catalogue from a prior turn belongs to the older conversation — abort and re-request.
     // But when the catalogue was started alongside the first user message,
     // let it run: both the initial chat and the initial catalogue should complete in parallel.
-    const abortKatalog = stand.katalogLoading && messages.length > 1;
+    const abortKatalog = stand.katalogLoading && bisher.length > 1;
     if (abortKatalog) {
       katalogController?.abort();
       katalogRequest++;
       refreshPending = true;
     }
-    publish({ messages, chatLaed: true, streamContent: null, ...(abortKatalog ? { katalogLoading: false } : {}) });
+    publish({ messages: basis ? [...bisher, unvollstaendig!] : bisher, chatLaed: true, streamContent: null, ...(abortKatalog ? { katalogLoading: false } : {}) });
     let aktualisieren = false;
+    let offen = false;
     try {
-      const raw = await transport.chat(
+      const antwort = await transport.chat(
         kontext,
-        stand.messages.filter((m) => !m.error),
+        verlauf,
         c.signal,
-        (partial) => { if (current === revision) publish({ streamContent: sichtbarerStream(partial) }); },
+        (partial) => { if (current === revision) publish({ streamContent: sichtbarerStream(basis + partial.trimStart()) }); },
       );
       if (current !== revision) return;
-      const antwort = interpretiereAntwort(raw);
-      aktualisieren = antwort.aktualisieren;
-      publish({ messages: [...stand.messages, antwort.nachricht], streamContent: null });
+      const text = basis + antwort.text.trimStart();
+      let nachricht: Nachricht;
+      if (antwort.vollstaendig) {
+        ({ nachricht, aktualisieren } = interpretiereAntwort(text));
+      } else {
+        if (!text.trim()) throw new Error("Leere Beratungsantwort");
+        nachricht = { role: "assistant", content: text, unvollstaendig: true };
+        offen = true;
+        // A refresh this reply asks for waits for the complete reply, like a postponed one.
+        if (text.includes(KATALOG_MARKER)) refreshPending = true;
+      }
+      publish({ messages: [...bisher, nachricht], streamContent: null });
     } catch {
       if (current === revision) publish({ messages: [...stand.messages, { role: "assistant", content: "KI-Beratung ist derzeit nicht verfügbar. Bitte später erneut versuchen.", error: true }], streamContent: null });
     } finally {
       controllers.delete(c);
       if (current === revision) {
         publish({ chatLaed: false });
-        if (aktualisieren || refreshPending) await refreshKatalog();
+        if (!offen && (aktualisieren || refreshPending)) await refreshKatalog();
       }
     }
   }
 
   async function sendMessage(text: string) {
     const content = text.trim();
-    if (content) await sendeAntwort([...stand.messages, { role: "user", content }]);
+    if (content) await antworte([...stand.messages, { role: "user", content }]);
+  }
+
+  /** Continues the last reply if it is incomplete; error notices after it are dropped. */
+  async function fortsetzen() {
+    const i = fortsetzbareAntwort(stand.messages);
+    if (i >= 0) await antworte(stand.messages.slice(0, i), stand.messages[i]);
   }
 
   return {
@@ -296,7 +353,7 @@ export function createBeratung(transport: BeratungTransport) {
       if (!enabled || !kontext) return;
       if (gestartet) {
         // Resume an unanswered turn without adding another user introduction.
-        void sendeAntwort(stand.messages);
+        void antworte(stand.messages);
         return;
       }
       gestartet = true;
@@ -310,6 +367,7 @@ export function createBeratung(transport: BeratungTransport) {
       void sendMessage(`${person}Meine Kommune: ${kontext.orgName}. Ich bewerte die Ebene: ${ebeneLabel}. Ich möchte jetzt mit der Beratung starten.`);
     },
     sendMessage,
+    fortsetzen,
     refreshKatalog,
     cancel,
   };

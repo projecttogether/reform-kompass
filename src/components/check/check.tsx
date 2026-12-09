@@ -14,7 +14,7 @@ import {
   type ScoreResult,
 } from "@/lib/reifegrad-model";
 import ReactMarkdown from "react-markdown";
-import { einleitung } from "@/lib/beratung";
+import { einleitung, fortsetzbareAntwort, sichtbarerText } from "@/lib/beratung";
 import { useBeratung } from "./use-beratung";
 import { KatalogSidebar } from "./katalog-sidebar";
 import { exportiereErgebnis, exportiereVollbericht } from "./pdf-export";
@@ -748,6 +748,8 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                   </div>
                 )}
                 {messages.map((m, i) => {
+                  // While an incomplete reply is continued, it is the last message and shows the stream.
+                  const wirdFortgesetzt = chatLaed && m.unvollstaendig && i === messages.length - 1;
                   if (m.role === "assistant") {
                     if (m.rueckfrage) {
                       const { frage, optionen } = m.rueckfrage;
@@ -792,15 +794,32 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                     {m.role === "assistant" && <HexAvatar />}
                     <div style={{ maxWidth: "85%", padding: "10px 14px", borderRadius: m.role === "user" ? "12px 12px 4px 12px" : "4px 12px 12px 12px", background: m.role === "user" ? "rgba(255,255,255,0.15)" : "rgba(160,135,255,0.12)", color: "#ffffff", fontSize: "12px", lineHeight: 1.6, border: m.role === "user" ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(160,135,255,0.5)" }}>
                       {m.role === "assistant" ? (
-                        <div className="prose prose-sm" style={{ maxWidth: "none", fontSize: "12px", lineHeight: 1.6 }}>
-                          <ReactMarkdown>{m.content}</ReactMarkdown>
-                        </div>
+                        <>
+                          <div className="prose prose-sm" style={{ maxWidth: "none", fontSize: "12px", lineHeight: 1.6 }}>
+                            <ReactMarkdown>{wirdFortgesetzt ? streamContent ?? sichtbarerText(m) : sichtbarerText(m)}</ReactMarkdown>
+                          </div>
+                          {m.unvollstaendig && (
+                            <div role="status" style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px solid rgba(255,255,255,0.15)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", color: "rgba(255,255,255,0.8)" }}>
+                              {wirdFortgesetzt ? <span>Die Antwort wird fortgesetzt …</span> : (
+                                <>
+                                  <span>Die Antwort ist unvollständig.</span>
+                                  {aiEnabled && !chatLaed && i === fortsetzbareAntwort(messages) && (
+                                    <button type="button" onClick={() => { void beratung.fortsetzen(); }} className="btn-ghost"
+                                      style={{ padding: "4px 10px", background: "none", border: "1px solid rgba(100,210,180,0.5)", borderRadius: "4px", color: "#64d2b4", fontSize: "12px", cursor: "pointer" }}>
+                                      Antwort fortsetzen
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </>
                       ) : <span style={{ whiteSpace: "pre-wrap" }}>{m.content}</span>}
                     </div>
                   </div>
                   );
                 })}
-                {chatLaed && (
+                {chatLaed && !messages.at(-1)?.unvollstaendig && (
                   <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
                     <HexAvatar />
                     <div style={{ maxWidth: "85%", padding: "10px 14px", background: "rgba(160,135,255,0.12)", border: "1px solid rgba(160,135,255,0.5)", borderRadius: "4px 12px 12px 12px", color: "#ffffff", fontSize: "12px", lineHeight: 1.6 }}>

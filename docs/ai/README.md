@@ -35,7 +35,8 @@ the model how sparingly to use these data and the municipal politics section.
   information, such as the mayor, council decisions, or local news.
   [ki-anbieter.ts](../../src/lib/ki-anbieter.ts) streams only text, resumes a
   reply paused by the search (`pause_turn`) up to twice, and appends cited web
-  sources that the reply did not already link, except in follow-up questions.
+  sources that the reply did not already link, except in follow-up questions
+  and in replies cut off at the output limit.
 - Catalogue generation combines the same files with the catalogue instructions
   in [katalog-anweisungen.ts](../../src/lib/katalog-anweisungen.ts): the JSON
   schema, quality criteria, and examples of unsuitable measures. Its user
@@ -64,7 +65,11 @@ chat and catalogue requests each keep their own cache entry for this prefix. Kee
 request-specific text out of them. After a content change, the first
 request writes a new cache entry. Models that think before answering spend part
 of the output limit on it, so check the limits when changing `AI_MODEL` or
-`AI_EFFORT`.
+`AI_EFFORT`. A chat reply that reaches its limit is marked as incomplete in the
+browser, which offers to continue it (see [chat stream](../api.md#chat-stream)).
+The continuation request is a fixed German user message (`FORTSETZUNG` in
+[beratung.ts](../../src/lib/beratung.ts)) after the advice prompt and the
+conversation, so it leaves the cached prefix unchanged.
 
 ## Response protocol
 
