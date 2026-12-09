@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
       let anweisungen = `---\n\n## Kontext: Aktuelle Beratungssituation\n\nDu berätst gerade: ${orgTyp} "${orgName}"`;
       anweisungen += `\n\nBewertete Ebene: ${EBENEN[assessment.ebene].label}`;
-      anweisungen += `\n\nPerson: ${funktion || "Verwaltungsmitarbeitende:r"}, Fachbereich ${positionFachbereich || "unbekannt"}`;
+      anweisungen += `\n\nPerson: ${funktion || "Rolle nicht angegeben"}, Fachbereich ${positionFachbereich || "nicht angegeben"}`;
       anweisungen += `\n\n${formatiereKommunaldaten(orgName)}`;
       const ags = findeGrunddaten(orgName)?.ags;
       if (ags) anweisungen += `\n\n${formatiereKommunalpolitik(await getKommunalpolitik().fuerBeratung(ags, WARTEZEIT_BERATUNG_MS))}`;

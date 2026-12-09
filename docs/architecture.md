@@ -189,7 +189,9 @@ and the user's contribution in `eigener_beitrag`. These classifications form
 the four groups shared by display and export. The sidebar exports the catalogue
 as a PDF; the catalogue module also provides a Markdown export.
 
-The prompt asks for 8 to 12 measures and an approximate distribution across
+The catalogue instructions
+([katalog-anweisungen.ts](../src/lib/katalog-anweisungen.ts)) ask for 8 to 12
+measures, accept fewer when the context is thin, and prefer covering all four
 groups. Validation does not enforce that count or distribution. Invalid
 generated content fails the request. A failed refresh leaves the last accepted
 catalogue available and displays an error. Existing saved or tab data is read
