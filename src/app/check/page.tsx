@@ -1,5 +1,6 @@
 import Check, { type KontoStart } from "@/components/check/check";
 import { getAiCapabilities } from "@/lib/ai-config";
+import { rechtstexte } from "@/lib/inhalte";
 import { seitenKonto } from "@/lib/konto-seite";
 
 export const dynamic = "force-dynamic";
@@ -33,5 +34,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
       }
     }
   }
-  return <Check aiEnabled={getAiCapabilities().advice} konto={konto} />;
+  const { advice, anbieter } = getAiCapabilities();
+  const datenschutz = { kiAnbieter: anbieter, konten: konto.aktiv, datenschutzSeite: rechtstexte().datenschutz };
+  return <Check aiEnabled={advice} konto={konto} datenschutz={datenschutz} />;
 }

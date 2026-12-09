@@ -23,6 +23,7 @@ import { ladeSitzung, loescheSitzung, speichereSitzung } from "./sitzungsspeiche
 import { useBewertungSpeicher } from "./use-bewertung-speicher";
 import { SpeicherKnopf } from "./speicher-knopf";
 import { KontoLink } from "@/components/konto/seitenkopf";
+import { DatenschutzHinweis, type DatenschutzAngaben } from "@/components/datenschutz-hinweis";
 import { LogoLink, useProduktname } from "@/components/marke";
 import type { BewertungStand } from "@/lib/bewertung";
 import { kontoBrowser } from "@/lib/konto-browser";
@@ -61,7 +62,8 @@ const subscribeMount = () => () => {};
 const browserSnapshot = () => true;
 const serverSnapshot = () => false;
 
-type CheckProps = { aiEnabled: boolean; konto: KontoStart };
+/** `datenschutz`: what the privacy notice says, shown before the first AI request. */
+type CheckProps = { aiEnabled: boolean; konto: KontoStart; datenschutz: DatenschutzAngaben };
 
 export default function Check(props: CheckProps) {
   const browser = useSyncExternalStore(subscribeMount, browserSnapshot, serverSnapshot);
@@ -70,7 +72,7 @@ export default function Check(props: CheckProps) {
   return <CheckInhalt key={browser ? "tab" : "server"} {...props} browser={browser} />;
 }
 
-function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: boolean }) {
+function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { browser: boolean }) {
   const produktname = useProduktname();
   const [start] = useState(() => {
     let sitzung = browser ? (konto.bewertung
@@ -81,6 +83,8 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
     return { sitzung, nichtGeoeffnet };
   });
   const initial = start.sitzung?.stand;
+  // A tab restored past the first step skipped its notice; AI requests can start on arrival.
+  const hinweisWiederholen = !!initial && initial.phase !== "kontext" && !!datenschutz.kiAnbieter;
   const [phase, setPhase] = useState<Phase>(initial?.phase ?? "kontext");
   // A new assessment (?neu=1) renders pre-filled from the profile on the server.
   const startProfil = konto.mitglied?.profil ?? null;
@@ -366,6 +370,9 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
                 Hinweis: Die folgenden Fragen zur Bestimmung des Modernisierungsgrades sind bewusst allgemein gehalten, um möglichst viele Verwaltungsbereiche abzudecken. Manche Fragen zielen auf Themen ab, die Sie in Ihrer aktuellen Position möglicherweise nicht direkt beeinflussen können.
               </p>
             </div>
+            {/* The first AI request follows the questions, so this is shown before anything reaches the provider. */}
+            <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+              style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
             <button
               disabled={!bereit}
               onClick={starteFragebogen}
@@ -433,6 +440,11 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
                 );
               })}
             </div>
+            {/* Both buttons below lead to the results, which request explanations right away. */}
+            {istLetzte && hinweisWiederholen && (
+              <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+                style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 24px" }} />
+            )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
                 <button
@@ -480,6 +492,10 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
         </div>
 
         <div style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
+          {hinweisWiederholen && (
+            <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+              style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
+          )}
           {/* Gesamt-Score */}
           <h2 style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", letterSpacing: "0.06em", marginBottom: "14px" }}>
             Gesamtergebnis
@@ -881,6 +897,8 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
                   →
                 </button>
               </div>
+              <DatenschutzHinweis variante={hinweisWiederholen ? "ausfuehrlich" : "chat"} {...datenschutz}
+                style={{ maxWidth: "580px", margin: "8px auto 0", fontSize: "11px", lineHeight: 1.5, color: "rgba(255,255,255,0.55)", textAlign: "center" }} />
             </div>
           </div>
 

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, jsonb, index, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, jsonb, index, integer, primaryKey } from "drizzle-orm/pg-core";
 import type { BewertungStand } from "../bewertung";
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -20,6 +20,7 @@ export const session = pgTable("session", {
   token: text("token").notNull().unique(),
   createdAt: zeit("created_at").notNull().defaultNow(),
   updatedAt: zeit("updated_at").notNull().defaultNow(),
+  /** Empty unless KONTO_SITZUNG_IP_UA=1. */
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
@@ -73,6 +74,16 @@ export const bewertung = pgTable("bewertung", {
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 }, (t) => [index("bewertung_user_id_idx").on(t.userId, t.aktualisiertAm)]);
 
+/**
+ * Consent to the privacy policy and terms at sign-in, when KONTO_EINWILLIGUNG=1. One row per
+ * member and text version (`einwilligungsFassung()`), with the first time they consented to it.
+ */
+export const einwilligung = pgTable("einwilligung", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  fassung: text("fassung").notNull(),
+  erteiltAm: zeit("erteilt_am").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.fassung] })]);
+
 /** Public data about a municipality fetched from outside sources (mayor, council papers). Shared by all users. */
 export const kommunalCache = pgTable("kommunal_cache", {
   ags: text("ags").primaryKey(),
@@ -80,4 +91,4 @@ export const kommunalCache = pgTable("kommunal_cache", {
   abgerufenAm: zeit("abgerufen_am").notNull(),
 });
 
-export const schema = { user, session, account, verification, mitglied, bewertung, kommunalCache };
+export const schema = { user, session, account, verification, mitglied, bewertung, einwilligung, kommunalCache };

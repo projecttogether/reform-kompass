@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fehlendeKiEinstellungen, leseKiEinstellungen, meldeKiEinstellungen } from "../src/lib/ai-config";
+import { fehlendeKiEinstellungen, getAiCapabilities, leseKiEinstellungen, meldeKiEinstellungen } from "../src/lib/ai-config";
 
 test("the provider follows AI_PROVIDER, otherwise the available key: Anthropic, OpenAI, Mistral", () => {
   const modell = { AI_MODEL: " modell-a " };
@@ -41,4 +41,12 @@ test("server start logs the active model, or why AI stays off only when it was m
   meldeKiEinstellungen({ AI_PROVIDER: "mistral", MISTRAL_API_KEY: "geheim" });
   assert.equal(warn.mock.calls[1].arguments[0], "KI deaktiviert. Fehlende Einstellungen: AI_MODEL");
   assert.ok([...info.mock.calls, ...warn.mock.calls].every((call) => !String(call.arguments[0]).includes("geheim")), "keys are never logged");
+});
+
+test("privacy notices name the configured provider's company, and none without AI", () => {
+  assert.deepEqual(getAiCapabilities({}), { advice: false, anbieter: null });
+  assert.deepEqual(getAiCapabilities({ ANTHROPIC_API_KEY: "a" }), { advice: false, anbieter: null }, "incomplete settings mean no AI");
+  assert.deepEqual(getAiCapabilities({ ANTHROPIC_API_KEY: "a", AI_MODEL: "m" }), { advice: true, anbieter: "Anthropic" });
+  assert.deepEqual(getAiCapabilities({ OPENAI_API_KEY: "o", AI_MODEL: "m" }), { advice: true, anbieter: "OpenAI" });
+  assert.deepEqual(getAiCapabilities({ AI_PROVIDER: "mistral", MISTRAL_API_KEY: "m", AI_MODEL: "m" }), { advice: true, anbieter: "Mistral AI" });
 });

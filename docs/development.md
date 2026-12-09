@@ -88,7 +88,8 @@ Tests use Node's built-in test runner with `tsx`; there is no browser test suite
 | [sitzungsspeicher.test.ts](../tests/sitzungsspeicher.test.ts) | Legacy tab-state recovery and migration without losing valid answers or conversation |
 | [konten.test.ts](../tests/konten.test.ts) | Code sign-in through Better Auth, session length, per-address code limits per 10 minutes and per day, deletion codes, restore window, removal, and the MailerSend payload |
 | [konto-routes.test.ts](../tests/konto-routes.test.ts) | Ownership checks, origin checks, account and admin routes, admin re-sign-in, overview lists, storage budget, assessment limit under parallel saves, save rate limit, disabled accounts, and AI rate limits |
-| [anfragen.test.ts](../tests/anfragen.test.ts) | Streamed body limits, request schemas, proxy trust, IPv6 /64 identities, exact origins, provider history, concurrency and shared budgets |
+| [anfragen.test.ts](../tests/anfragen.test.ts) | Streamed body limits, request schemas, proxy trust, IPv6 /64 identities, exact origins, limiter cleanup, provider history, concurrency and shared budgets |
+| [datenschutz.test.ts](../tests/datenschutz.test.ts) | Legal texts read at request time, hidden pages and links without them, sanitized Markdown, privacy notice wording, consent at sign-in per text version, sessions without IP address and user agent |
 | [sicherheitsheader.test.ts](../tests/sicherheitsheader.test.ts) | Security headers and Content-Security-Policy in `next.config.js` |
 
 Run one file with `npx tsx --test tests/beratung.test.ts`. The suite supplies
@@ -126,6 +127,19 @@ With [accounts enabled](#member-accounts-locally):
 8. Sign out and confirm `/check` starts empty. As an admin, open `/admin`, view
    an assessment, and mark an account for deletion; sign in as that member and
    restore it. Delete an account with the emailed code.
+9. With `KONTO_EINWILLIGUNG=1`, `/anmelden` asks for consent before sending a
+   code. Change a legal text, then sign in from a page opened before the change:
+   the sign-in asks to reload and consent to the new version.
+
+Privacy notices and legal pages, with and without AI settings:
+
+10. On `/` and the first step of `/check`, the notice names the provider only
+    with AI enabled and links to the privacy policy only when
+    `inhalte/datenschutz.md` exists. In the browser's network panel, no AI
+    request leaves before the results page.
+11. `/datenschutz` and `/nutzungsbedingungen` render the content files. Point
+    `KOMPASS_INHALTE_DIR` at a folder without them: both answer 404 and the
+    footer and `/anmelden` links disappear.
 
 Live AI checks use the configured provider accounts. Use the automated deferred
 adapter tests for advice failure and stale-response scenarios.
@@ -138,10 +152,13 @@ copy in [check.tsx](../src/components/check/check.tsx), and questions in
 German. Styling combines Tailwind classes, global CSS, and inline styles in the
 larger page components.
 
-Advice texts, product name, footer and logos are [operator content](content.md).
-The files in `inhalte/` are neutral examples; keep real deployments' content out
-of this repository. See [AI content](ai/README.md) for the prompt. Keep both
-Markdown files in German and developer explanations in English under `docs/`.
+Advice texts, product name, footer, privacy policy, terms and logos are
+[operator content](content.md). The files in `inhalte/` are neutral examples;
+keep real deployments' content out of this repository. See
+[AI content](ai/README.md) for the prompt. Keep the Markdown files in German and
+developer explanations in English under `docs/`. The privacy notice wording is
+code, in [datenschutz-hinweis.tsx](../src/components/datenschutz-hinweis.tsx);
+update [data storage and privacy](privacy.md) when what the app stores or sends changes.
 
 Municipality data combine three official `.xlsx` downloads, matched by the
 official municipality key:

@@ -18,7 +18,9 @@ job queue; a timer in the server process removes expired accounts.
 | [ai-config.ts](../src/lib/ai-config.ts) | AI provider, model and effort from the environment; request-time availability |
 | [ki-anfrage.ts](../src/lib/ki-anfrage.ts) | Fixed order of every advice request (settings, budget, body, provider slot, provider call, response), slot release on every path, advice prompt first |
 | [ki-anbieter.ts](../src/lib/ki-anbieter.ts) | Anthropic, OpenAI and Mistral calls, prompt caching of the shared advice prompt, token usage log |
-| [inhalte.ts](../src/lib/inhalte.ts) | Operator content: folder, prompt files, product name and footer, start log |
+| [inhalte.ts](../src/lib/inhalte.ts) | Operator content: folder, prompt files, product name and footer, privacy policy and terms with their consent version, start log |
+| [fusszeile.tsx](../src/components/fusszeile.tsx), [rechtstext.tsx](../src/components/rechtstext.tsx) | Footer with operator lines and legal links; sanitized rendering of `/datenschutz` and `/nutzungsbedingungen` |
+| [datenschutz-hinweis.tsx](../src/components/datenschutz-hinweis.tsx) | Privacy notice on the start page, in `/check` before the first AI request, and under the chat input |
 | [beratung-prompt.ts](../src/lib/beratung-prompt.ts) | Advice prompt: operator instructions, reply protocol, operator reference material |
 | [beratung-protokoll.ts](../src/lib/beratung-protokoll.ts) | The reply protocol the model must follow, as part of the code |
 | [kommunen.ts](../src/lib/kommunen.ts) | Municipality display text, shared by the picker and the server lookup |
@@ -28,6 +30,7 @@ job queue; a timer in the server process removes expired accounts.
 | [use-beratung.ts](../src/components/check/use-beratung.ts) | React subscription and the temporary catalogue update indicator |
 | [bewertung.ts](../src/lib/bewertung.ts) | Saved assessment format and validation, overview, and comparison |
 | [ki-limit.ts](../src/lib/ki-limit.ts) | Per-account, client and process-wide AI budgets and provider concurrency |
+| [limiter.ts](../src/lib/limiter.ts) | Fixed-window counters in memory; refuse new identities when full; expired entries removed within a minute |
 | [proxy.ts](../src/lib/proxy.ts) | Explicit trusted proxy IP header and canonical client identity (IPv6 per /64) |
 | [anfrage.ts](../src/lib/anfrage.ts) | Streaming body-byte limits before parsing |
 | [beratung-anfrage.ts](../src/lib/beratung-anfrage.ts) | Bounded advice request schemas |
@@ -207,9 +210,19 @@ account routes answer 404 or 503 and pages show no sign-in links.
   day, which bounds guessing at 100 attempts per address and day; further
   requests are refused before a new code replaces the last one sent. Only
   sign-in requests count, because other code types send no mail.
+- **Consent:** with `KONTO_EINWILLIGUNG=1`, `/anmelden` shows a checkbox for the
+  privacy policy and terms in the content folder, and every sign-in must send the
+  current text version (`einwilligungsFassung()` in `inhalte.ts`). Better Auth's
+  request hook refuses a missing or outdated version before the code is checked,
+  so the code stays valid; the session hook checks again and stores the first
+  consent per member and version in `einwilligung`. Without any text, sign-in is
+  refused. Signing in, not only signing up, needs consent, so the form does not
+  reveal whether an address has an account.
 - **Sessions** last 30 days. The browser's `/api/auth/get-session` call on member
   pages renews the session and cookie once a day; server-side lookups use
-  `disableRefresh` because they cannot update the cookie.
+  `disableRefresh` because they cannot update the cookie. A session hook drops
+  the IP address and user agent before a session is stored unless
+  `KONTO_SITZUNG_IP_UA=1`; rate limits still read the client IP from the request.
 - **Saving:** in `/check`, signed-out visitors see "Speichern", which signs in
   and returns to `/check?speichern=1`; the tab's assessment is then saved. Signed-in
   members' assessments are created when they start the questionnaire and saved
@@ -259,7 +272,10 @@ six hours. The assessment never waits on the database.
 | Assessment context, answers, results, conversation, catalogue | Browser `sessionStorage` (`kompass_sitzung`), written through `sitzungsspeicher.ts` | Until the tab closes or the member signs out; a reload restores it |
 | Saved assessments, profile, accounts, sessions | PostgreSQL, when accounts are enabled | Until deleted; accounts 30 days after a deletion request |
 | Category explanations | Browser page memory | Requested again after a reload |
-| Advice instructions, reference examples, product name, footer | Operator content in `inhalte/` or `KOMPASS_INHALTE_DIR` | Until a file update or deployment |
+| Advice instructions, reference examples, product name, footer, privacy policy, terms | Operator content in `inhalte/` or `KOMPASS_INHALTE_DIR` | Until a file update or deployment |
+
+[Data storage and privacy](privacy.md) lists all stored and transmitted data
+with retention, including server memory, logs and external services.
 
 AI settings are read on the server at request time; the code holds no model IDs.
 Availability checks detect a configured key and model, not valid credentials, an

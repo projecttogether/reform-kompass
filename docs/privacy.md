@@ -1,0 +1,172 @@
+# Data storage and privacy
+
+This guide lists which data the application stores or transmits, where, and for
+how long. Operators can use it as input for their privacy policy and records of
+processing. It describes the code in this repository only, not the operator's
+reverse proxy, hosting, backups or provider contracts, and it is not legal
+advice. The [operator tasks](#operator-tasks) at the end are outside the code.
+
+## Settings that change what is processed
+
+| Setting | Effect |
+| --- | --- |
+| AI provider key and `AI_MODEL` | AI features send assessment data to that provider ([AI provider](#ai-provider)). Without them nothing leaves the server for AI |
+| Account settings (`DATABASE_URL`, `BETTER_AUTH_SECRET`, mail) | Enable sign-in, saving and the [database](#database) and [mail provider](#mail-provider). Without them there is no database and no cookie |
+| `KONTO_EINWILLIGUNG=1` | Sign-in requires consent to the privacy policy and terms; consent is stored per text version ([consent](#consent-at-sign-in)) |
+| `KONTO_SITZUNG_IP_UA=1` | Sessions also store the IP address and user agent. Off by default |
+| `TRUSTED_PROXY_IP_HEADER` | Rate limits count per client IP address held in [server memory](#server-memory). Without it, all anonymous clients share one counter and no IP address is kept |
+| `inhalte/datenschutz.md`, `inhalte/nutzungsbedingungen.md` | Pages `/datenschutz` and `/nutzungsbedingungen` and their links; see [operator content](content.md#privacy-policy-and-terms) |
+
+## Browser
+
+| Data | Storage | Lifetime |
+| --- | --- | --- |
+| Municipality, department, role and level; answers, current phase and question; conversation; action catalogue; questionnaire version; for members the saved assessment's ID and revision | `sessionStorage` key `kompass_sitzung` | Until the tab is closed (a browser may restore it when a closed tab is reopened). Signing out clears it in that tab |
+| Category explanations, a reply while it streams | Page memory | Until reload or leaving the page |
+| Session token | HttpOnly cookie `better-auth.session_token` (`__Secure-` prefix over HTTPS), only after sign-in | 30 days, renewed at most daily while the member uses member pages; deleted at sign-out |
+
+There are no other cookies, no `localStorage`, no analytics or tracking, and no
+external scripts. Fonts and logos are served by the application. The content
+security policy only allows images from the application itself.
+
+## Requests from the browser
+
+| Request | Data sent to the server | When |
+| --- | --- | --- |
+| `GET /api/kommunaldaten` | Municipality name as typed or picked | While picking a municipality, only with AI enabled |
+| `POST /api/erklaerung`, `/api/chat`, `/api/katalog` | Context, answers, recent conversation (at most 40 messages), accepted catalogue | From the results page on, only with AI enabled |
+| `/api/auth/*`, `/api/konto*`, `/api/bewertungen*` | Email address, sign-in code, consent version, profile, assessments | Only with accounts, when signing in or saving |
+
+The application does not store request bodies outside the database tables
+below. The start page and the first step of `/check` tell users, before the
+first AI request, that their progress stays in the tab and what AI features
+send to which provider ([datenschutz-hinweis.tsx](../src/components/datenschutz-hinweis.tsx)).
+
+## AI provider
+
+Only with AI enabled. The server sends each request to the configured provider
+(Anthropic, OpenAI or Mistral AI) and stores neither prompts nor answers.
+
+| Route | Content sent to the provider |
+| --- | --- |
+| Category explanations | Role, department, municipality, the category's answers with their wording, official base data of the municipality |
+| Chat | The [advice prompt](ai/README.md) (operator texts), municipality, role, department and level, official base and structure data, public municipal politics data, assessment evidence, the recent conversation |
+| Catalogue | As chat, plus the last accepted catalogue |
+
+With Anthropic, the chat model can run Anthropic's web search with queries it
+derives from the conversation, usually naming the municipality. OpenAI requests
+set `store: false`. Retention, training use and the location of processing
+follow the provider's terms and the operator's contract; the application cannot
+change them.
+
+## Other services called by the server
+
+| Service | Data sent | Stored |
+| --- | --- | --- |
+| Wikidata | Official municipality key (AGS) | Public result cached for 24 hours (1 hour after a failure): in the `kommunal_cache` table with accounts, otherwise in server memory |
+| Council information systems (OParl) | The system's public paper list URL | As above |
+
+These requests contain no data about the user. They start when a user picks a
+municipality and AI is enabled.
+
+## Mail provider
+
+Only with accounts. MailerSend receives the recipient's email address and a
+message with the six-digit sign-in or deletion code, the product name and the
+application's URL. Retention follows MailerSend's terms. In development,
+`KONTO_MAIL_KONSOLE=1` prints these emails to the server log instead.
+
+## Server memory
+
+All of it is lost on restart. Counters are removed within a minute after their
+window ends ([limiter.ts](../src/lib/limiter.ts)); Better Auth prunes its own.
+
+| Data | Purpose | Window |
+| --- | --- | --- |
+| Client IP address (IPv6 per /64) or account ID, with a request count | AI request limits | 15 minutes |
+| Email address (lower case), with a count | Sign-in codes per address | 10 minutes and 24 hours |
+| Account ID, with a count | Saves and deletion codes per account | 15 and 10 minutes |
+| Client IP address and request path, with a count | Better Auth request limits | 1 to 10 minutes |
+| Requests waiting for or using a provider slot | AI concurrency | During the request (at most 90 s waiting, 120 s provider call) |
+| Public municipal politics data | Cache without accounts | 24 hours |
+
+Without `TRUSTED_PROXY_IP_HEADER`, the IP-based counters use one shared
+identity instead of addresses.
+
+## Database
+
+Only with accounts, in PostgreSQL ([schema.ts](../src/lib/db/schema.ts)).
+Deleting an account deletes all its rows in every table, except pending sign-in
+codes: they are keyed by email address and expire after 10 minutes.
+
+| Table | Contents | Lifetime |
+| --- | --- | --- |
+| `user` | Email address, ID, creation and update time (name and image stay empty) | Until the account is removed |
+| `session` | Session token, account ID, creation, update and expiry time; IP address and user agent only with `KONTO_SITZUNG_IP_UA=1` | Deleted at sign-out, at a deletion request, or when an expired session is presented again; otherwise until the account is removed. Expiry is 30 days after the last renewal |
+| `verification` | Pending sign-in codes (hashed), keyed by `sign-in-otp-<email address>`; pending deletion codes (HMAC), keyed by account ID | Deleted when used, after five wrong attempts, or when expired at the next code check; codes expire after 10 minutes |
+| `account` | Unused: sign-in has no passwords or external providers | — |
+| `mitglied` | Profile: municipality, role, department; deletion request time | Until the account is removed |
+| `bewertung` | Saved assessments: context, answers, phase, conversation, catalogue, questionnaire version, revision, times | Until the member or an admin deletes it, or the account is removed |
+| `einwilligung` | Account ID, text version, time of first consent to that version | Until the account is removed |
+| `kommunal_cache` | Public data per municipality key; no user data | Replaced after 24 hours |
+
+A member deletes their account with an emailed code. All sessions end at once,
+and the account with everything above is removed 30 days later, unless the
+member signs in and restores it. Admins can remove a marked account at once.
+The removal timer runs at start and every six hours. Backups keep deleted data
+as long as the operator's backup retention.
+
+With `KONTO_SITZUNG_IP_UA` unset, the server clears IP addresses and user agents
+that existing sessions stored, once at each start. Nothing in the application
+reads them; the admin pages use only session times.
+
+## Consent at sign-in
+
+With `KONTO_EINWILLIGUNG=1`, `/anmelden` shows a checkbox for the privacy policy
+and terms that exist in the content folder. Every sign-in, including the first
+one that creates the account, needs it. The browser sends the text version the
+page showed, and the server refuses the sign-in before checking the code when
+that version is missing or no longer current. When neither text exists, nobody
+can sign in and the start log says so.
+
+The text version is one entry per existing file, such as
+`datenschutz.md:3f2a… nutzungsbedingungen.md:9c41…`: the file name and the first
+16 hex digits of the file's SHA-256. Compare it with
+`sha256sum inhalte/datenschutz.md inhalte/nutzungsbedingungen.md`, and keep
+every published version of the texts, for example in the content repository's
+history. The `einwilligung` table keeps the time of the first consent per member
+and version:
+
+```sql
+SELECT u.email, e.fassung, e.erteilt_am
+FROM einwilligung e JOIN "user" u ON u.id = e.user_id
+ORDER BY e.erteilt_am;
+```
+
+## Logs
+
+The application writes to standard output and standard error; retention
+depends on the container runtime or log collector.
+
+| Log | Contents |
+| --- | --- |
+| Start | Content folder and product name, missing content files, AI provider and model, missing account settings, consent text version, removed accounts and cleaned sessions |
+| `KI-Nutzung` per provider call | Route, provider, model, token counts, stop reason, duration. No prompts, answers, names or addresses |
+| Errors | Provider, database and mail errors with their messages; an invalid AI reply may appear partly in a parse error; municipal politics fetch failures name the municipality key |
+
+Next.js does not log requests in production. The operator's reverse proxy
+usually does, with IP addresses and URLs; `/api/kommunaldaten` URLs contain the
+municipality name.
+
+## Operator tasks
+
+These are not handled by the code and belong in the operator's privacy policy
+and processes:
+
+- The privacy policy text in `inhalte/datenschutz.md`, the terms in
+  `inhalte/nutzungsbedingungen.md`, and an imprint (for example as a footer link).
+- The legal basis for accounts, and whether consent at sign-in is needed.
+- Whether storing the assessment in `sessionStorage` needs consent under § 25 TDDDG.
+- Data processing agreements with the hosting, mail and AI providers, and any
+  transfers to third countries.
+- Encryption at rest, reverse proxy log retention, and backup retention.

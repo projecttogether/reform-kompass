@@ -65,3 +65,12 @@
 
 .katalog-btn-ghost { transition: background 0.15s, border-color 0.15s; }
 .katalog-btn-ghost:hover { background: rgba(100,210,180,0.1) !important; }
+
+/* Privacy policy and terms from the operator's content folder (/datenschutz, /nutzungsbedingungen) */
+.rechtstext { font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }
+@media (max-width: 640px) { .rechtstext { hyphens: auto; } }
+.rechtstext h1, .rechtstext h2 { font-family: var(--font-fraunces), serif; font-weight: 400; }
+.rechtstext h1 { font-size: clamp(26px, 6vw, 36px); }
+.rechtstext a { color: #64d2b4; text-underline-offset: 2px; }
+.rechtstext blockquote { font-style: normal; border-left-color: #64d2b4; }
+.rechtstext blockquote p::before, .rechtstext blockquote p::after { content: none; }
