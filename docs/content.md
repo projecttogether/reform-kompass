@@ -196,6 +196,12 @@ The reply protocol is part of the code
 between the two Markdown files. Operator content does not need to describe it and
 must not contradict it. See [AI content](ai/README.md).
 
+The protocol tells the model that the catalogue appears beside the chat, that
+role, department, municipality and level are already known, and that the first
+reply starts with a next step. If your `system-prompt.md` asks the model to
+clarify the role first or to write measures in the chat, remove that, as in the
+example `inhalte/system-prompt.md`.
+
 ## Before you publish a deployment
 
 - Replace `datenschutz.md` and `nutzungsbedingungen.md` with reviewed texts

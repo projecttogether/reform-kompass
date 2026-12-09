@@ -846,7 +846,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                 ];
               } else if (anzahl <= 5) {
                 vorschlaege = [
-                  "Schreibe mir einen Maßnahmenkatalog",
+                  "Was fehlt im Maßnahmenkatalog noch?",
                   "Gibt es bereits umgesetzte Lösungen die ich nachnutzen kann?",
                   "Wie erkenne ich ob eine Maßnahme wirklich wirkt?",
                 ];

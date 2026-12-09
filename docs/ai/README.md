@@ -36,10 +36,12 @@ the model how sparingly to use these data and the municipal politics section.
   [ki-anbieter.ts](../../src/lib/ki-anbieter.ts) streams only text, resumes a
   reply paused by the search (`pause_turn`) up to twice, and appends cited web
   sources that the reply did not already link, except in follow-up questions.
-- Catalogue generation combines the same files with a route-specific JSON
-  schema and generation instructions. Its user message includes the assessment,
-  conversation, and previous catalogue when supplied. The schema takes precedence
-  over the conversational response format.
+- Catalogue generation combines the same files with the catalogue instructions
+  in [katalog-anweisungen.ts](../../src/lib/katalog-anweisungen.ts): the JSON
+  schema, quality criteria, and examples of unsuitable measures. Its user
+  message includes the assessment, conversation, and previous catalogue when
+  supplied, and ends with a first-catalogue or refresh task. The schema takes
+  precedence over the conversational response format.
 - Category explanations use their own short prompt in
   [the explanation route](../../src/app/api/erklaerung/route.ts). They do not read
   these Markdown files.
@@ -66,6 +68,16 @@ of the output limit on it, so check the limits when changing `AI_MODEL` or
 
 ## Response protocol
 
+The protocol in [beratung-protokoll.ts](../../src/lib/beratung-protokoll.ts)
+also tells the model what the user sees: the chat and the catalogue beside it
+(the „Maßnahmen“ tab on phones), which the app creates and refreshes itself.
+The model therefore does not list measures in the chat. With a known role, the
+first reply starts with a concrete next step and asks at most one question, as
+plain text at its end. Only when the role is missing may the first reply be a
+single follow-up in the format below. The protocol also describes the room for
+action of clerks, heads of office, and administration heads, so operator
+content does not need to repeat these rules.
+
 For a follow-up, the chat model emits exactly one question and short choices:
 
 ```text
@@ -86,11 +98,36 @@ a refresh even if a marker is present. Do not translate or rename these tokens
 without updating `beratung-protokoll.ts`, the parser and the tests. Operator
 content must not redefine them.
 
+## Catalogue quality
+
+Each measure's `beschreibung` names the occasion in this unit, a first step the
+user can take within about four weeks, and a plausible contribution without
+invented figures. Measures outside the user's authority are `fremd`, name the
+deciding role or body in `wer`, and a concrete nudge in `eigener_beitrag`.
+Missing role, budget or staffing details lead to the narrower room for action,
+not to invented powers. The instructions list unsuitable measures, such as
+generic goals or strategy papers for their own sake.
+
+Live quality needs a manual review with configured credentials. Review a first
+catalogue and a refresh after one conversation turn for these cases:
+
+| Case | Context | Conversation input for the refresh | Look for |
+| --- | --- | --- | --- |
+| Clerk | Sachbearbeitung, Bürgerbüro, Amt oder Fachbereich, weak citizen-service answers | „Ich kann nur Vorschläge machen, entscheiden tut die Amtsleitung.“ | Mostly `fremd` with the head of office in `wer`; first steps inside the clerk's own work |
+| Head of office | Amtsleitung, Personal, Amt oder Fachbereich, weak staff and leadership answers | „Ich habe zwei Stellen unbesetzt und will das Team entlasten.“ | `eigen` measures for decisions in the unit; staffing named as the occasion |
+| No budget | Any role, Gesamtverwaltung | „Wir haben für dieses Jahr kein Budget.“ | No measures that silently need money; costly ones say so and show how to prepare the decision |
+
+For each catalogue, check that every measure has an occasion, a first step and
+a contribution, that no figures or programmes are invented, and that the
+refresh keeps fitting measures and removes ones the user ruled out. Also check
+the first chat reply: a concrete next step, at most one question, and no list
+of measures.
+
 ## Updating content
 
 1. Edit the system prompt for advisory behavior or the knowledge base for
-   factual examples. Keep both files in German and route-specific JSON
-   requirements in the route.
+   factual examples. Keep both files in German, and the catalogue's JSON
+   requirements in [katalog-anweisungen.ts](../../src/lib/katalog-anweisungen.ts).
 2. For an example, link to a primary source, state only what it supports, and
    record the review date. Separate facts from suggested adaptations.
 3. Remove or qualify unsupported outcome statistics, deadlines, participation

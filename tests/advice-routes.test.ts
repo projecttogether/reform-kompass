@@ -9,6 +9,8 @@ import { POST as katalogRoute } from "../src/app/api/katalog/route";
 import { beratungHttp } from "../src/lib/beratung-http";
 import { readAdvicePrompt } from "../src/lib/beratung-prompt";
 import { ANTWORTPROTOKOLL } from "../src/lib/beratung-protokoll";
+import { katalogAnweisungen, katalogAuftrag } from "../src/lib/katalog-anweisungen";
+import { EBENEN } from "../src/lib/reifegrad-model";
 import { katalog, kontext, setzeEnv } from "./fixtures";
 import { setzeKommunalpolitikFuerTests, type Kommunalpolitik } from "../src/lib/kommunalpolitik";
 
@@ -135,6 +137,8 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
   assert.match(katalogBody.messages[0].content, /Kein Budget/);
   assert.match(katalogBody.messages[0].content, /Amtsleitung, Fachbereich Personal/);
   assert.match(katalogBody.messages[0].content, /Bewährte Maßnahme/);
+  assert.equal(katalogBody.system![1].text, katalogAnweisungen({ orgTyp: kontext.orgTyp, ebeneLabel: EBENEN[kontext.ebene].label }), "catalogue instructions follow the cached advice prompt");
+  assert.ok(katalogBody.messages[0].content.includes(katalogAuftrag(true)), "a refresh asks to refine the previous catalogue");
   assert.equal(nutzung.at(-1)!.route, "katalog");
 
   process.env.AI_EFFORT = "low";
