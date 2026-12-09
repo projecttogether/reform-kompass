@@ -51,6 +51,17 @@ async function anfrage(schritt, pfad, body) {
   return text;
 }
 
+/** Waits for every request of a batch, as the browser does, then fails on the first error. */
+async function alle(anfragen) {
+  const ergebnisse = await Promise.allSettled(anfragen);
+  const fehler = ergebnisse.find((e) => e.status === "rejected");
+  if (fehler) throw fehler.reason;
+  return ergebnisse.map((e) => e.value);
+}
+
+/** The browser keeps replies without the catalogue marker. */
+const ohneMarker = (text) => text.replaceAll("[KATALOG_AKTUALISIEREN]", "").trim();
+
 async function nutzerLauf(nummer) {
   const antworten = Object.fromEntries(FRAGEN.map((id, i) => [id, (nummer + i) % 5]));
   const kontext = { orgName: "Musterstadt", orgTyp: "Kommune", funktion: "Amtsleitung", positionFachbereich: "Personal", ebene: "gesamtverwaltung" };
@@ -60,19 +71,19 @@ async function nutzerLauf(nummer) {
   await anfrage("page /check", "/check");
   await warte(pause);
   // The results page asks for one explanation per answered category at once.
-  await Promise.all(KATEGORIEN.map((kategorie) => anfrage("erklaerung", "/api/erklaerung", { ...kontext, antworten, kategorie })));
+  await alle(KATEGORIEN.map((kategorie) => anfrage("erklaerung", "/api/erklaerung", { ...kontext, antworten, kategorie })));
   await warte(pause);
-  // Starting the advice requests the first catalogue and the first chat reply together.
+  // Starting the advice requests the first catalogue (before any message) and the first chat reply together.
   const einstieg = { role: "user", content: "Ich bin Amtsleitung im Bereich Personal bei der Musterstadt. Ich bewerte die Ebene: Gesamtverwaltung. Ich möchte jetzt mit der Beratung starten." };
-  const [katalogText, antwort] = await Promise.all([
-    anfrage("katalog", "/api/katalog", { ...kontext, assessment, chatHistory: [einstieg], bisherigerKatalog: null, nurAktualisieren: false }),
+  const [katalogText, antwort] = await alle([
+    anfrage("katalog", "/api/katalog", { ...kontext, assessment, chatHistory: [], bisherigerKatalog: null, nurAktualisieren: false }),
     anfrage("chat", "/api/chat", { ...kontext, assessment, messages: [einstieg] }),
   ]);
   await warte(pause);
-  const verlauf = [einstieg, { role: "assistant", content: antwort }, { role: "user", content: "Was wäre ein erster Schritt, den ich in diesem Monat selbst anstoßen kann?" }];
-  const folgeAntwort = await anfrage("chat", "/api/chat", { ...kontext, assessment, messages: verlauf });
+  const verlauf = [einstieg, { role: "assistant", content: ohneMarker(antwort) }, { role: "user", content: "Was wäre ein erster Schritt, den ich in diesem Monat selbst anstoßen kann?" }];
+  const folgeAntwort = await anfrage("chat follow-up", "/api/chat", { ...kontext, assessment, messages: verlauf });
   await anfrage("katalog update", "/api/katalog", {
-    ...kontext, assessment, chatHistory: [...verlauf, { role: "assistant", content: folgeAntwort }], bisherigerKatalog: JSON.parse(katalogText), nurAktualisieren: true,
+    ...kontext, assessment, chatHistory: [...verlauf, { role: "assistant", content: ohneMarker(folgeAntwort) }], bisherigerKatalog: JSON.parse(katalogText), nurAktualisieren: true,
   });
 }
 

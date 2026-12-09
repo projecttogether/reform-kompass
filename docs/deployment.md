@@ -371,8 +371,9 @@ phone hotspot or another server.
 Without accounts, use the AI limit instead; AI must be enabled. Requests to
 `/api/erklaerung` with the body
 `{"orgName":"X","kategorie":"personal","antworten":{}}` are answered without a
-provider call. Send 121, each with a different forged `X-Real-IP`. The 121st
-must return 429, and a request from another network must still return 200. This
+provider call. Send one more than the limit (121 with the default
+`KI_IP_MAX_REQUESTS`), each with a different forged `X-Real-IP`. The last must
+return 429, and a request from another network must still return 200. This
 blocks your own address from AI for 15 minutes. If the application does not use
 the header, it blocks anonymous AI for every visitor for that time.
 
