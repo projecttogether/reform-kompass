@@ -514,6 +514,25 @@ test("a refresh requested at the end of an incomplete reply survives a reload", 
   assert.equal(kataloge, 1);
 });
 
+test("a refresh postponed for an incomplete reply survives a reload", async () => {
+  const laufend = deferred<unknown>();
+  const antworten: ChatAntwort[] = [fertig("Erste Antwort"), halb("Das braucht ein Mandat. ")];
+  const beratung = setup({ chat: async () => antworten.shift()!, katalog: () => laufend.promise });
+  await beratung.sendMessage("Erste Frage");
+  void beratung.refreshKatalog();
+  await beratung.sendMessage("Zweite Frage");
+  laufend.resolve(katalog("Alt")); await settle();
+  const gespeichert = beratung.getSnapshot().messages;
+  assert.equal(sichtbarerText(gespeichert.at(-1)!).trim(), "Das braucht ein Mandat.", "the kept refresh stays invisible");
+
+  let kataloge = 0;
+  const neu = createBeratung({ erklaerung: async () => "Einschätzung", chat: async () => fertig("Und Zeit."), katalog: async () => { kataloge++; return katalog("Neu"); } });
+  neu.restoreKontext(kontext, gespeichert, katalog("Alt"), true);
+  await neu.fortsetzen(); await settle();
+  assert.equal(neu.getSnapshot().messages.at(-1)?.content, "Das braucht ein Mandat. Und Zeit.");
+  assert.equal(kataloge, 1, "the refresh the new turn postponed runs for the complete reply");
+});
+
 test("a continuation that starts with a list keeps its line breaks", async () => {
   const antworten: ChatAntwort[] = [halb("Drei Schritte helfen: "), fertig("\n\n1. Leitung gewinnen.")];
   let sende!: (partial: string) => void;

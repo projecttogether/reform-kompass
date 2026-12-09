@@ -296,8 +296,9 @@ export function createBeratung(transport: BeratungTransport) {
         ({ nachricht, aktualisieren } = interpretiereAntwort(text));
         aktualisieren ||= verlangt;
       } else {
+        // A requested or postponed refresh is kept as a trailing marker, so it outlasts a reload.
         // The marker is kept without a space, so trimming to the last word still drops a cut-off word.
-        const content = verlangt && !text.includes(KATALOG_MARKER) ? text + KATALOG_MARKER : text;
+        const content = (verlangt || refreshPending) && !text.includes(KATALOG_MARKER) ? text + KATALOG_MARKER : text;
         nachricht = { role: "assistant", content, unvollstaendig: true };
         // A refresh this reply asks for waits for the complete reply, like a postponed one.
         if (content.includes(KATALOG_MARKER)) refreshPending = true;
