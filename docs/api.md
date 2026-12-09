@@ -15,11 +15,12 @@ German field names and enum values are part of the current contract.
 | `POST /api/katalog` | Create or update an action catalogue | A validated `Katalog` object |
 | `GET /api/kommunaldaten?name=<display text>` | Official base data the advice uses for a picked municipality; no AI call. With AI enabled it also starts loading municipal politics data in the background | `{ gefunden: true, ags, kurzfassung, quelle }` or `{ gefunden: false }` |
 
-Advice routes allow 120 requests per 15 minutes for a shared anonymous identity,
-or per IP only when a trusted proxy header is configured. Signed-in members get
-240 requests per account. A process-wide budget defaults to 1,200 per 15 minutes;
-at most 8 provider calls can run at once. Rejections answer 429 with `RATE_LIMITED`
-and `Retry-After`. Counters are process-local. See
+Advice routes allow 120 requests per 15 minutes (`KI_IP_MAX_REQUESTS`) for a
+shared anonymous identity, or per IP only when a trusted proxy header is
+configured. Signed-in members get 240 requests per account. A process-wide budget
+defaults to 1,200 per 15 minutes; at most 8 provider calls run at once, and further
+requests wait up to 90 seconds for a slot. Rejections answer 429 with
+`RATE_LIMITED` and `Retry-After`. Counters are process-local. See
 [proxy configuration](deployment.md#proxy-trust-and-ai-limits).
 
 AI JSON bodies are streamed with a 128 KiB byte limit before parsing. Context

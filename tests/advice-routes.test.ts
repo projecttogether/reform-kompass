@@ -295,7 +295,7 @@ test("every advice request gives its provider slot back: finished, cancelled, fa
     res.end();
   });
   t.after(() => { for (const res of haengend) res.end(); });
-  // One provider call at a time: a request that finds the slot taken answers 429.
+  // One provider call at a time: a request that finds the slot taken waits for it.
   setzeEnv(t, { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "architecture-test-only", OPENAI_API_KEY: undefined, AI_PROVIDER: undefined, AI_MODEL: "test-modell", AI_EFFORT: undefined, KI_MAX_PARALLEL: "1" });
   t.mock.method(console, "info", () => {});
   const fehler = t.mock.method(console, "error", () => {});
@@ -317,9 +317,13 @@ test("every advice request gives its provider slot back: finished, cancelled, fa
   const offen = await chatAnfrage();
   const leser = offen.body!.getReader();
   assert.equal(new TextDecoder().decode((await leser.read()).value), "Antwort");
-  assert.equal((await erklaere()).status, 429, "a streaming reply holds the slot");
+  modus = "antwort";
+  let wartet = true;
+  const danach = erklaere().finally(() => { wartet = false; });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(wartet, "a streaming reply holds the slot; the next request waits");
   await leser.cancel();
-  await slotFrei();
+  assert.equal((await danach).status, 200, "cancelling the stream hands the slot on");
 
   modus = "fehler";
   await assert.rejects((await chatAnfrage()).text());
