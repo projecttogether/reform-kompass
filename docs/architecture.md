@@ -21,6 +21,7 @@ job queue; a timer in the server process removes expired accounts.
 | [inhalte.ts](../src/lib/inhalte.ts) | Operator content: folder, prompt files, product name and footer, privacy policy and terms with their consent version, start log |
 | [fusszeile.tsx](../src/components/fusszeile.tsx), [rechtstext.tsx](../src/components/rechtstext.tsx) | Footer with operator lines and legal links; sanitized rendering of `/datenschutz` and `/nutzungsbedingungen` |
 | [datenschutz-hinweis.tsx](../src/components/datenschutz-hinweis.tsx) | Privacy notice on the start page, in `/check` before the first AI request, and under the chat input |
+| [startseite.ts](../src/lib/startseite.ts) | Home page sections from `startseite.json`: validation, AI variants, hidden sections, step graphic, start log |
 | [beratung-prompt.ts](../src/lib/beratung-prompt.ts) | Advice prompt: operator instructions, reply protocol, operator reference material |
 | [beratung-protokoll.ts](../src/lib/beratung-protokoll.ts) | The reply protocol the model must follow, as part of the code |
 | [kommunen.ts](../src/lib/kommunen.ts) | Municipality display text, shared by the picker and the server lookup |
@@ -274,7 +275,7 @@ six hours. The assessment never waits on the database.
 | Assessment context, answers, results, conversation, catalogue | Browser `sessionStorage` (`kompass_sitzung`), written through `sitzungsspeicher.ts` | Until the tab closes or the member signs out; a reload restores it |
 | Saved assessments, profile, accounts, sessions | PostgreSQL, when accounts are enabled | Until deleted; accounts 30 days after a deletion request |
 | Category explanations | Browser page memory | Requested again after a reload |
-| Advice instructions, reference examples, product name, footer, privacy policy, terms | Operator content in `inhalte/` or `KOMPASS_INHALTE_DIR` | Until a file update or deployment |
+| Advice instructions, reference examples, product name, footer, privacy policy, terms, home page sections | Operator content in `inhalte/` or `KOMPASS_INHALTE_DIR` | Until a file update or deployment |
 
 [Data storage and privacy](privacy.md) lists all stored and transmitted data
 with retention, including server memory, logs and external services.

@@ -83,6 +83,7 @@ Tests use Node's built-in test runner with `tsx`; there is no browser test suite
 | [beratung.test.ts](../tests/beratung.test.ts) | Conversation flow, follow-ups and streamed reply display, failures, cancellation, and stale replies |
 | [advice-routes.test.ts](../tests/advice-routes.test.ts) | Real route handlers and SDK requests against a loopback model endpoint, full content loading from both Markdown files in `inhalte/`, the reply protocol, provider slot release on every path, and browser payloads |
 | [inhalte.test.ts](../tests/inhalte.test.ts) | Content folder, reply protocol, operator settings, defaults, and product name in emails |
+| [startseite.test.ts](../tests/startseite.test.ts) | Home page sections: example content, missing and invalid files, AI variants, hidden sections, privacy link, step graphic, and Markdown sanitizing |
 | [bewertung.test.ts](../tests/bewertung.test.ts) | Saved assessment validation, recomputed overview, comparison, and the questionnaire version fingerprint |
 | [bewertung-speicher.test.ts](../tests/bewertung-speicher.test.ts) | Auto-save against an in-memory server: debounce and order, lost replies, conflicts, retries, relinking after reload, create-once, and the account and storage limits |
 | [sitzungsspeicher.test.ts](../tests/sitzungsspeicher.test.ts) | Legacy tab-state recovery and migration without losing valid answers or conversation |
@@ -99,6 +100,12 @@ MailerSend. The suite makes no external model or email calls and does not
 validate the quality of live model output.
 
 ## Manual checks
+
+For home page changes, open `/` at desktop width and at 360 and 430 pixels:
+once with the example content and once with `KOMPASS_INHALTE_DIR` pointing at
+an empty folder (only the start remains), each with and without AI settings.
+Nothing may scroll sideways, AI may only appear with AI settings, and Tab must
+reach every link with a visible focus ring.
 
 For assessment or UI changes, check the affected flow on desktop and a narrow
 viewport:
@@ -146,13 +153,16 @@ adapter tests for advice failure and stale-response scenarios.
 
 ## Editing content
 
-Edit landing-page copy in [src/app/page.tsx](../src/app/page.tsx), assessment UI
-copy in [check.tsx](../src/components/check/check.tsx), and questions in
-[reifegrad-model.ts](../src/lib/reifegrad-model.ts). Keep user-facing language
+Edit the start text of the landing page in [src/app/page.tsx](../src/app/page.tsx),
+assessment UI copy in [check.tsx](../src/components/check/check.tsx), and questions in
+[reifegrad-model.ts](../src/lib/reifegrad-model.ts). The sections below the start
+come from [startseite.json](content.md#startseitejson); only the step graphic's
+wording lives in [startseite.ts](../src/lib/startseite.ts). Keep user-facing language
 German. Styling combines Tailwind classes, global CSS, and inline styles in the
 larger page components.
 
-Advice texts, product name, footer, privacy policy, terms and logos are
+Advice texts, product name, footer, home page sections, privacy policy, terms
+and logos are
 [operator content](content.md). The files in `inhalte/` are neutral examples;
 keep real deployments' content out of this repository. See
 [AI content](ai/README.md) for the prompt. Keep the Markdown files in German and

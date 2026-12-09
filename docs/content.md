@@ -10,12 +10,14 @@ image serves any organization. The repository contains neutral examples.
 | `inhalte/betreiber.json` | Product name and start page footer |
 | `inhalte/datenschutz.md` | Privacy policy at `/datenschutz`, in German; optional |
 | `inhalte/nutzungsbedingungen.md` | Terms of use at `/nutzungsbedingungen`, in German; optional |
+| `inhalte/startseite.json` | Home page sections below the start: how it works, background, trust cards, privacy summary, testimonials, operator and contact |
 | `public/marke/logo-hell.svg` | Logo on dark backgrounds (website header) |
 | `public/marke/logo-dunkel.svg` | Logo on white (PDF export) |
 | `public/marke/icon.svg` | Browser icon |
 
 Both logos need a viewBox ratio of 856:384; the PDF draws them at that ratio.
-Brand colors, page texts and the questionnaire are part of the code.
+Brand colors, the start text above "Jetzt starten", the step graphic and the
+questionnaire are part of the code.
 
 ## betreiber.json
 
@@ -39,6 +41,106 @@ Brand colors, page texts and the questionnaire are part of the code.
 
 Unknown fields, other link types, or invalid JSON make the file invalid. The app
 then uses the name `VerwaltungsKompass` and no footer, and logs the problem at start.
+
+## startseite.json
+
+The sections below "Jetzt starten" on the home page. Every section is optional;
+a section without content is not shown, and with `{}` the home page shows only
+the start. The code adds no statements of its own about the operator, privacy,
+hosting or certificates: the cards and texts say only what this file says.
+
+```json
+{
+  "ablauf": {
+    "titel": "So funktioniert der Check",
+    "text": "Der Check ist eine Selbsteinschätzung."
+  },
+  "hintergrund": [
+    {
+      "titel": "Worauf der Check beruht",
+      "text": {
+        "ohneKi": "Die Fragen folgen einem Reifegradmodell.",
+        "mitKi": "Die Fragen folgen einem Reifegradmodell.\n\nDie KI nutzt zusätzlich unsere Wissensbasis."
+      }
+    },
+    { "titel": "Was der Check nicht leistet", "text": "Er ersetzt keine Beratung vor Ort." }
+  ],
+  "vertrauen": {
+    "kennzeichen": "Sicherheit",
+    "titel": "Was Ihre IT wissen muss",
+    "karten": [
+      { "symbol": "server", "titel": "Betrieb", "text": "Wo und von wem die Anwendung betrieben wird." },
+      { "symbol": "schloss", "titel": "KI-Anbieter", "text": { "mitKi": "Welcher Anbieter Anfragen verarbeitet und auf welcher Grundlage." } }
+    ]
+  },
+  "datenschutz": { "titel": "Datenschutz in Kürze", "text": "Welche Daten verarbeitet werden." },
+  "stimmen": {
+    "titel": "Stimmen aus der Praxis",
+    "zitate": [{ "zitat": "Ein freigegebenes Zitat.", "name": "Vorname Nachname", "funktion": "Funktion, Kommune" }],
+    "referenzen": [{ "name": "Beispielstadt", "url": "https://example.org", "logo": "/marke/referenzen/beispielstadt.svg" }]
+  },
+  "betreiber": {
+    "titel": "Wer den Check betreibt",
+    "text": "Eine kurze Vorstellung.",
+    "link": { "text": "Mehr über uns", "url": "https://example.org" }
+  },
+  "kontakt": {
+    "titel": "Kontakt",
+    "text": "Fragen beantworten wir gern.",
+    "links": [{ "text": "E-Mail schreiben", "url": "mailto:kontakt@example.org" }]
+  }
+}
+```
+
+The sections appear in this order:
+
+| Field | Shown as | Hidden when |
+| --- | --- | --- |
+| `ablauf` | Title, optional text and the step graphic | Missing |
+| `hintergrund` | Up to six cards, for example knowledge base, how the tool was developed, its limits | No card has text for the current AI state |
+| `vertrauen` | Optional label, title, and up to eight cards with icon, title and text | No card has text for the current AI state |
+| `datenschutz` | Title and text; links to `/datenschutz` when `inhalte/datenschutz.md` has text | Missing, or no text for the current AI state |
+| `stimmen` | Up to six quotes with name and optional role; up to twelve references with optional `https://` link and logo | No quotes and no references |
+| `betreiber` | Title, text and an optional link | Missing, or no text for the current AI state |
+| `kontakt` | Title, optional text and up to four links | Neither text nor links |
+
+Rules:
+
+- **AI variants.** Every `text` is either a string or an object with `mitKi`
+  and/or `ohneKi`. The home page shows `mitKi` only when AI is configured and
+  `ohneKi` otherwise. A card or section whose required text has no variant for
+  the current state is hidden; an optional text is left out. Mention AI only in
+  `mitKi` texts, so AI features are not advertised when AI is off.
+- **Markdown.** `text` fields accept paragraphs (`\n\n`), `**bold**`,
+  `*italic*`, lists and links. HTML is removed; images, headings and other
+  elements keep only their text.
+- **Links.** `link.url` and `links[].url` must start with `https://` or
+  `mailto:`, as in `betreiber.json`. Markdown links with other targets are shown
+  as plain text. Reference links must start with `https://`.
+- **Icons.** `symbol` is one of `schloss` (lock), `schild` (shield), `server`,
+  `gebaeude` (public building), `personen` (people), `ort` (map pin),
+  `dokument` (document) and `haken` (check mark).
+- **Reference logos.** `logo` is a path below `/marke/` ending in `.svg`, `.png`,
+  `.webp`, `.jpg` or `.jpeg`. Put the file into `public/marke/` (or the mounted
+  `marke/` folder). Logos are shown on a white tile, 36 pixels high.
+- **Approval.** Only publish quotes, names, references and logos with the
+  approval of the people and organizations named.
+- **Lengths.** Titles up to 120 characters, including the titles of
+  `hintergrund` cards, whose texts take up to 3000. Trust cards take titles up to
+  80 and texts up to 400. Other section texts take up to 3000 (`ablauf` and
+  `kontakt` up to 1500), quotes up to 600.
+
+The step graphic is part of the code. It takes the number of questions,
+categories and maturity levels from the questionnaire and shows the AI step only
+when AI is configured. A short scroll animation plays only in browsers that
+support scroll-driven animations and when the visitor has not asked for reduced
+motion; otherwise the same steps are shown without motion.
+
+Unknown fields, invalid icons or links, or invalid JSON make the whole file
+invalid. The home page then shows only the start, and the server logs
+`Startseite: startseite.json in <folder> …` at start with the first problems
+found. A missing file is reported the same way; use `{}` to show no sections
+without a warning.
 
 ## Privacy policy and terms
 
@@ -98,6 +200,10 @@ must not contradict it. See [AI content](ai/README.md).
 
 - Replace `datenschutz.md` and `nutzungsbedingungen.md` with reviewed texts
   ([data inventory](privacy.md)), and add your imprint, for example as a footer link.
+- Check every statement in `startseite.json`, especially trust cards about
+  hosting, certificates or data processing. The code makes no such claims.
+- Publish testimonials, references and logos only with the approval of those
+  named.
 - Only publish texts you have the rights to. The whole prompt can be extracted
   by users of the chat, so it must not contain confidential information.
 - Use your own name and logos; see [TRADEMARKS.md](../TRADEMARKS.md).

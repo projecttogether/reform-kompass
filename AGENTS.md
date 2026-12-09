@@ -11,7 +11,7 @@ codes, and MailerSend.
 Read [README.md](README.md) for setup and
 [docs/architecture.md](docs/architecture.md) before changing domain behavior.
 All maintained developer documentation belongs in `docs/`, except the root
-README and this file. Operator content (advice texts, product name, footer,
+README and this file. Operator content (advice texts, product name, footer, home page texts,
 logos) belongs in `inhalte/` and `public/marke/`; this repository only holds
 neutral examples. Runtime AI content stays in German. Write developer documentation in English. Keep German user-facing copy,
 category labels, JSON field names, and advice protocol tokens unless the task
@@ -30,6 +30,7 @@ explicitly changes them.
 | Operator content: folder, loading, product name, footer, privacy policy and terms, consent version | `src/lib/inhalte.ts`, examples in `inhalte/` |
 | Privacy notices, footer, legal pages | `src/components/datenschutz-hinweis.tsx`, `src/components/fusszeile.tsx`, `src/components/rechtstext.tsx` |
 | What the app stores where, for operators' privacy policies | `docs/privacy.md` |
+| Home page sections below the start: format, validation, AI variants, step graphic | `src/lib/startseite.ts`, components in `src/components/startseite/` |
 | Reply protocol sent to the model | `src/lib/beratung-protokoll.ts` |
 | Advice prompt composition | `src/lib/beratung-prompt.ts` |
 | Product name in the browser, logo | `src/components/marke.tsx`, `public/marke/` |
