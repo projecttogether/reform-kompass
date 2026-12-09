@@ -159,7 +159,7 @@ After building the image above, check the content files as the image's default
 ```bash
 docker run --rm --network none --entrypoint node verwaltungskompass:local -e '
   const fs = require("node:fs");
-  for (const name of ["system-prompt.md", "knowledge-base.md", "betreiber.json"]) {
+  for (const name of ["system-prompt.md", "knowledge-base.md", "betreiber.json", "startseite.json"]) {
     const file = "/app/inhalte/" + name;
     if (!fs.readFileSync(file, "utf8").trim()) throw new Error("Empty content file: " + file);
     console.log("Readable and nonempty: " + file);
@@ -173,7 +173,7 @@ docker run --rm --network none --entrypoint node verwaltungskompass:local -e '
 '
 ```
 
-The command fails if one of the three required files is missing, unreadable, or
+The command fails if one of the four required files is missing, unreadable, or
 empty, and reports whether the optional privacy policy and terms are present. The
 [route integration tests](development.md#tests) separately verify that both
 Markdown files reach chat and catalogue provider requests. Run both checks after
@@ -298,6 +298,7 @@ commit or image.
 | AI endpoint returns 500 | Provider credentials, connectivity, provider response, and server logs |
 | Docker COPY reports missing content files | `inhalte/` is committed and included in the build context |
 | Advice loses its expected context, or the name or footer is neutral | Server log for `Inhalte unvollständig`; the files exist in `/app/inhalte/` and are readable by the `node` user |
+| The home page shows only the start | Server log for `Startseite:`; `startseite.json` exists and is valid, see [operator content](content.md#startseitejson) |
 | Catalogue refresh fails | The previous catalogue remains available; retry after resolving the request failure |
 | Many people in one room get "nicht verfügbar" | AI requests answer 429: see [workshops and load test](#workshops-and-load-test) |
 | Proxy reports no available server | Container logs, listening port, and image health status |

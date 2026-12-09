@@ -1,0 +1,63 @@
+{
+  "ablauf": {
+    "titel": "So funktioniert der Check",
+    "text": "Der Check ist eine Selbsteinschätzung. Sie beantworten die Fragen aus Ihrer Sicht; richtige oder falsche Antworten gibt es nicht. Das Ergebnis zeigt, wo Ihre Verwaltung heute steht, und gibt Anstöße für das Gespräch im Team."
+  },
+  "hintergrund": [
+    {
+      "titel": "Worauf der Check beruht",
+      "text": {
+        "ohneKi": "Die Fragen folgen einem Reifegradmodell für die Modernisierung von Kommunalverwaltungen. Es umfasst fünf Bereiche: Strategie und Wirkung, Führung und Kultur, Personal, Bürger:innen im Mittelpunkt sowie Offenheit, Zusammenarbeit und Demokratie.",
+        "mitKi": "Die Fragen folgen einem Reifegradmodell für die Modernisierung von Kommunalverwaltungen. Es umfasst fünf Bereiche: Strategie und Wirkung, Führung und Kultur, Personal, Bürger:innen im Mittelpunkt sowie Offenheit, Zusammenarbeit und Demokratie.\n\nFür die Empfehlungen nutzt der KI-Assistent Ihre Antworten, öffentliche Daten zu Ihrer Kommune und eine Wissensbasis des Betreibers. In dieser Beispielinstallation enthält die Wissensbasis keine Praxisbeispiele."
+      }
+    },
+    {
+      "titel": "Wie der Check entwickelt wird",
+      "text": "Der Check ist Open-Source-Software. Fragen, Bewertungslogik und Anwendung sind öffentlich einsehbar und stehen unter der [Apache-Lizenz 2.0](https://www.apache.org/licenses/LICENSE-2.0). Jede Organisation kann sie prüfen, anpassen und selbst betreiben."
+    },
+    {
+      "titel": "Was der Check nicht leistet",
+      "text": {
+        "ohneKi": "Der Check ersetzt keine Organisationsuntersuchung und keine Beratung vor Ort. Er beruht allein auf Ihren Antworten und zeigt eine persönliche Einschätzung, keine geprüfte Bewertung Ihrer Verwaltung.",
+        "mitKi": "Der Check ersetzt keine Organisationsuntersuchung und keine Beratung vor Ort. Er beruht allein auf Ihren Antworten und zeigt eine persönliche Einschätzung, keine geprüfte Bewertung Ihrer Verwaltung.\n\nKI-Empfehlungen können unvollständig oder falsch sein. Prüfen Sie Vorschläge, bevor Sie sie umsetzen."
+      }
+    }
+  ],
+  "vertrauen": {
+    "kennzeichen": "Auf einen Blick",
+    "titel": "Was Sie vor dem Start wissen sollten",
+    "karten": [
+      {
+        "symbol": "personen",
+        "titel": "Ohne Konto",
+        "text": "Für den Check brauchen Sie weder ein Konto noch eine E-Mail-Adresse."
+      },
+      {
+        "symbol": "gebaeude",
+        "titel": "Für Kommunen gemacht",
+        "text": "Die Fragen passen sich an: für die Gesamtverwaltung, ein Amt oder ein Team."
+      },
+      {
+        "symbol": "haken",
+        "titel": "Kostenlos",
+        "text": "Der Check und seine Auswertung kosten nichts."
+      }
+    ]
+  },
+  "datenschutz": {
+    "titel": "Datenschutz in Kürze",
+    "text": "Diese Beispielinstallation enthält keine Datenschutzhinweise eines Betreibers. Wer den Check betreibt, fasst hier zusammen, welche Daten verarbeitet werden, und stellt die vollständige Datenschutzerklärung bereit."
+  },
+  "betreiber": {
+    "titel": "Wer den Check betreibt",
+    "text": "Diese Installation zeigt die neutralen Beispielinhalte aus dem Quellcode. Betreiber stellen hier ihre Organisation vor.",
+    "link": { "text": "Quellcode ansehen", "url": "https://github.com/projecttogether/verwaltungskompass" }
+  },
+  "kontakt": {
+    "titel": "Kontakt",
+    "text": "Fragen und Hinweise zur Software nimmt das Projekt öffentlich auf GitHub entgegen.",
+    "links": [
+      { "text": "Hinweis auf GitHub geben", "url": "https://github.com/projecttogether/verwaltungskompass/issues" }
+    ]
+  }
+}
