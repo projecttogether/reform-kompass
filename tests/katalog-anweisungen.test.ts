@@ -41,6 +41,7 @@ test("the reply protocol describes the page layout and a short opening", () => {
   assert.match(ANTWORTPROTOKOLL, /rechts neben dem Chat/);
   assert.match(ANTWORTPROTOKOLL, /Reiter „Maßnahmen“/);
   assert.match(ANTWORTPROTOKOLL, /Liste im Chat keine Maßnahmen auf/);
+  assert.match(ANTWORTPROTOKOLL, /In Chat-Antworten siehst du den Inhalt des Katalogs nicht/, "only the chat request lacks the catalogue; a refresh receives the previous one");
   assert.match(ANTWORTPROTOKOLL, /## Einstieg in die Beratung/);
   assert.match(ANTWORTPROTOKOLL, /höchstens eine Frage/);
   assert.match(ANTWORTPROTOKOLL, /Frage nicht noch einmal danach/);

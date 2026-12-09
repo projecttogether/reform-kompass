@@ -126,8 +126,8 @@ of measures.
 ## Updating content
 
 1. Edit the system prompt for advisory behavior or the knowledge base for
-   factual examples. Keep both files in German and route-specific JSON
-   requirements in the route.
+   factual examples. Keep both files in German, and the catalogue's JSON
+   requirements in [katalog-anweisungen.ts](../../src/lib/katalog-anweisungen.ts).
 2. For an example, link to a primary source, state only what it supports, and
    record the review date. Separate facts from suggested adaptations.
 3. Remove or qualify unsupported outcome statistics, deadlines, participation
