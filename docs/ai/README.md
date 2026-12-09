@@ -30,8 +30,8 @@ the model how sparingly to use these data and the municipal politics section.
   instructions from [websuche.ts](../../src/lib/websuche.ts). Conversation
   messages go to the configured provider as the message history. Chat is the
   only route with a web search tool: Anthropic's server-side
-  `web_search_20260209`, at most 3 searches per reply. OpenAI chat requests do
-  not search. The model decides whether a question needs current local
+  `web_search_20260209`, at most 3 searches per reply. OpenAI and Mistral chat
+  requests do not search. The model decides whether a question needs current local
   information, such as the mayor, council decisions, or local news.
   [ki-anbieter.ts](../../src/lib/ki-anbieter.ts) streams only text, resumes a
   reply paused by the search (`pause_turn`) up to twice, and appends cited web
@@ -47,7 +47,7 @@ the model how sparingly to use these data and the municipal politics section.
 Provider, model and effort come from `AI_PROVIDER`, `AI_MODEL` and `AI_EFFORT`
 (see [deployment](../deployment.md#ai-provider-and-model)); the code holds no
 model IDs. [ki-anbieter.ts](../../src/lib/ki-anbieter.ts) sends the same requests
-to Anthropic or OpenAI. The output token limits are set in the routes:
+to Anthropic, OpenAI or Mistral. The output token limits are set in the routes:
 
 | Task | Output token limit | Prompt caching |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ content must not redefine them.
    counts, and eligibility claims. The runtime has no way to check them live.
 4. Preserve German responses and all machine-readable protocol markers.
 5. Run `npm test` after runtime content or path changes. Route tests verify that
-   the complete contents of both files reach Anthropic and OpenAI requests as
+   the complete contents of both files reach Anthropic, OpenAI and Mistral requests as
    the unchanged first prompt block, which providers cache. Live response
    quality still needs a manual check with configured credentials.
 

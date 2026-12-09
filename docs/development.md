@@ -16,7 +16,7 @@ different port, use `npm run dev -- --port 3001`.
 
 No environment file is required. To enable advice, copy
 [.env.local.example](../.env.local.example) to `.env.local`, then set
-`ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and `AI_MODEL`. The server logs
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `MISTRAL_API_KEY` and `AI_MODEL`. The server logs
 `KI aktiv: …` at start, or which settings are missing. Restart the server after
 changing these settings. Keep credentials out of Git.
 

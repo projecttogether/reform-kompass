@@ -1,7 +1,7 @@
 // AI is optional and configured only through the environment, so one image works with
 // any provider or model, or with none. The code holds no model IDs.
 
-export type KiAnbieter = "anthropic" | "openai";
+export type KiAnbieter = "anthropic" | "openai" | "mistral";
 
 export interface KiEinstellungen {
   anbieter: KiAnbieter;
@@ -14,15 +14,16 @@ export interface KiEinstellungen {
 type Env = Record<string, string | undefined>;
 const wert = (env: Env, name: string) => env[name]?.trim() || "";
 
-const SCHLUESSEL: Record<KiAnbieter, string> = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };
+const SCHLUESSEL: Record<KiAnbieter, string> = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", mistral: "MISTRAL_API_KEY" };
 const KI_VARIABLEN = ["AI_PROVIDER", "AI_MODEL", "AI_EFFORT", ...Object.values(SCHLUESSEL)];
 
-/** AI_PROVIDER wins; without it Anthropic is used when its key is set, otherwise OpenAI. */
+/** AI_PROVIDER wins; without it the first provider whose key is set: Anthropic, OpenAI, Mistral. */
 function anbieter(env: Env): KiAnbieter | "ungueltig" | null {
   const gewaehlt = wert(env, "AI_PROVIDER").toLowerCase();
   if (gewaehlt) return Object.hasOwn(SCHLUESSEL, gewaehlt) ? gewaehlt as KiAnbieter : "ungueltig";
   if (wert(env, SCHLUESSEL.anthropic)) return "anthropic";
   if (wert(env, SCHLUESSEL.openai)) return "openai";
+  if (wert(env, SCHLUESSEL.mistral)) return "mistral";
   return null;
 }
 
@@ -30,8 +31,8 @@ function anbieter(env: Env): KiAnbieter | "ungueltig" | null {
 export function fehlendeKiEinstellungen(env: Env = process.env): string[] {
   const fehlend: string[] = [];
   const gewaehlt = anbieter(env);
-  if (gewaehlt === "ungueltig") fehlend.push("AI_PROVIDER (anthropic oder openai)");
-  else if (gewaehlt === null) fehlend.push("ANTHROPIC_API_KEY oder OPENAI_API_KEY");
+  if (gewaehlt === "ungueltig") fehlend.push("AI_PROVIDER (anthropic, openai oder mistral)");
+  else if (gewaehlt === null) fehlend.push("ANTHROPIC_API_KEY, OPENAI_API_KEY oder MISTRAL_API_KEY");
   else if (!wert(env, SCHLUESSEL[gewaehlt])) fehlend.push(SCHLUESSEL[gewaehlt]);
   if (!wert(env, "AI_MODEL")) fehlend.push("AI_MODEL");
   return fehlend;

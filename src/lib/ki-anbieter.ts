@@ -20,8 +20,8 @@ export interface KiAuftrag {
   /** Also cache the conversation so the next turn of a chat can reuse it. */
   verlaufCachen?: boolean;
   /**
-   * Anthropic's server-side web search with its instructions. OpenAI requests ignore it
-   * and answer without searching.
+   * Anthropic's server-side web search with its instructions. OpenAI and Mistral requests
+   * ignore it and answer without searching.
    */
   websuche?: boolean;
   signal: AbortSignal;
@@ -137,12 +137,59 @@ async function* openaiText(ki: KiEinstellungen, auftrag: KiAuftrag, nutzung: KiN
   if (!beendet) throw new Error(auftrag.signal.aborted ? "OpenAI-Anfrage abgebrochen" : "OpenAI-Stream ohne Abschluss beendet");
 }
 
+/** Mistral's chat API follows OpenAI's Chat Completions. MISTRAL_BASE_URL points tests at a local server. */
+const MISTRAL_URL = "https://api.mistral.ai/v1";
+
+/** Reasoning models stream content as chunks of thinking and text; only the text is the answer. */
+function mistralTextteil(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((teil) => teil?.type === "text" && typeof teil.text === "string" ? teil.text : "").join("");
+}
+
+async function* mistralText(ki: KiEinstellungen, auftrag: KiAuftrag, nutzung: KiNutzung): AsyncGenerator<string> {
+  const client = new OpenAI({ apiKey: ki.apiKey, baseURL: process.env.MISTRAL_BASE_URL?.trim() || MISTRAL_URL, timeout: 120_000, maxRetries: 0 });
+  const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+  // Mistral caches repeated prompt prefixes automatically, so the shared prompt goes first.
+  if (auftrag.gemeinsameAnweisungen?.trim()) messages.push({ role: "system", content: auftrag.gemeinsameAnweisungen });
+  if (auftrag.anweisungen?.trim()) messages.push({ role: "system", content: auftrag.anweisungen });
+  messages.push(...auftrag.nachrichten);
+  const stream = await client.chat.completions.create({
+    model: ki.modell,
+    messages,
+    max_tokens: auftrag.maxTokens,
+    stream: true,
+    ...(ki.effort ? { reasoning_effort: ki.effort as OpenAI.ReasoningEffort } : {}),
+  }, { signal: auftrag.signal });
+  let beendet = false;
+  for await (const chunk of stream) {
+    const wahl = chunk.choices[0];
+    const text = mistralTextteil(wahl?.delta?.content);
+    if (text) yield text;
+    if (chunk.usage) {
+      nutzung.eingabeGesamt = chunk.usage.prompt_tokens;
+      nutzung.cacheGelesen = chunk.usage.prompt_tokens_details?.cached_tokens ?? 0;
+      nutzung.cacheGeschrieben = 0; // Mistral does not report cache writes.
+      nutzung.ausgabe = chunk.usage.completion_tokens;
+    }
+    if (wahl?.finish_reason) {
+      nutzung.ende = wahl.finish_reason;
+      beendet = true;
+      if ((wahl.finish_reason as string) === "error") throw new Error("Mistral-Antwort fehlgeschlagen");
+    }
+  }
+  // As with OpenAI, the SDK ends iteration quietly on abort; partial text must not count as an answer.
+  if (!beendet) throw new Error(auftrag.signal.aborted ? "Mistral-Anfrage abgebrochen" : "Mistral-Stream ohne Abschluss beendet");
+}
+
+const ANBIETER = { anthropic: anthropicText, openai: openaiText, mistral: mistralText };
+
 /** Streams the answer text and logs token usage when the call ends, also after an abort. */
 export async function* streameKiText(ki: KiEinstellungen, auftrag: KiAuftrag): AsyncGenerator<string> {
   const start = Date.now();
   const nutzung: KiNutzung = { eingabeGesamt: null, cacheGelesen: null, cacheGeschrieben: null, ausgabe: null, ende: null };
   try {
-    yield* (ki.anbieter === "anthropic" ? anthropicText : openaiText)(ki, auftrag, nutzung);
+    yield* ANBIETER[ki.anbieter](ki, auftrag, nutzung);
   } finally {
     nutzung.ende ??= auftrag.signal.aborted ? "abgebrochen" : "fehler";
     console.info(`KI-Nutzung ${JSON.stringify({ route: auftrag.route, anbieter: ki.anbieter, modell: ki.modell, ...nutzung, dauerMs: Date.now() - start })}`);
