@@ -83,6 +83,8 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
     return { sitzung, nichtGeoeffnet };
   });
   const initial = start.sitzung?.stand;
+  // A tab restored past the first step skipped its notice; AI requests can start on arrival.
+  const hinweisWiederholen = !!initial && initial.phase !== "kontext" && !!datenschutz.kiAnbieter;
   const [phase, setPhase] = useState<Phase>(initial?.phase ?? "kontext");
   // A new assessment (?neu=1) renders pre-filled from the profile on the server.
   const startProfil = konto.mitglied?.profil ?? null;
@@ -438,6 +440,11 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                 );
               })}
             </div>
+            {/* Both buttons below lead to the results, which request explanations right away. */}
+            {istLetzte && hinweisWiederholen && (
+              <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+                style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 24px" }} />
+            )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
                 <button
@@ -485,6 +492,10 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
         </div>
 
         <div style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
+          {hinweisWiederholen && (
+            <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+              style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
+          )}
           {/* Gesamt-Score */}
           <h2 style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", letterSpacing: "0.06em", marginBottom: "14px" }}>
             Gesamtergebnis
@@ -886,7 +897,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                   →
                 </button>
               </div>
-              <DatenschutzHinweis variante="chat" {...datenschutz}
+              <DatenschutzHinweis variante={hinweisWiederholen ? "ausfuehrlich" : "chat"} {...datenschutz}
                 style={{ maxWidth: "580px", margin: "8px auto 0", fontSize: "11px", lineHeight: 1.5, color: "rgba(255,255,255,0.55)", textAlign: "center" }} />
             </div>
           </div>

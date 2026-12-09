@@ -96,7 +96,8 @@ identity instead of addresses.
 ## Database
 
 Only with accounts, in PostgreSQL ([schema.ts](../src/lib/db/schema.ts)).
-Deleting an account deletes all its rows in every table.
+Deleting an account deletes all its rows in every table, except pending sign-in
+codes: they are keyed by email address and expire after 10 minutes.
 
 | Table | Contents | Lifetime |
 | --- | --- | --- |
