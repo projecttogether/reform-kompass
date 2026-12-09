@@ -174,7 +174,9 @@ The model can return a structured follow-up or request a catalogue refresh with
 See [AI content](ai/README.md) for the exact protocol and prompt composition.
 
 The catalogue module accepts a nonempty list with nonblank titles and
-descriptions, canonical German category labels, and valid classifications:
+descriptions, canonical German category labels, and valid classifications. A
+longer name that starts with a label's first word, such as "Strategie und
+Wirkungsziele", becomes that label; other names are rejected:
 
 | Field | Values | Meaning |
 | --- | --- | --- |

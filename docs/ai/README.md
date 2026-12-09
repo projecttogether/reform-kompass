@@ -53,7 +53,7 @@ to Anthropic, OpenAI or Mistral. The output token limits are set in the routes:
 | --- | --- | --- |
 | Category explanation | 1,500 | None; the prompt is short and unique |
 | Advice chat | 5,000 | Shared advice prompt, plus the conversation for the next turn |
-| Action catalogue | 8,000 | Shared advice prompt |
+| Action catalogue | 16,000 | Shared advice prompt |
 
 The three parts form the shared advice prompt: one unchanged first block that chat
 and catalogue requests of all users reuse from the provider's cache. With

@@ -31,6 +31,21 @@ test("invalid catalogue entries are rejected without silently changing classific
   assert.equal(leseKatalog({ ...valid, massnahmen: Array.from({ length: 15 }, () => item) }).massnahmen.length, 15);
 });
 
+test("a longer name of an area becomes its label; other names are rejected with the name", () => {
+  const item = katalog().massnahmen[0];
+  for (const [name, label] of [
+    ["Strategie und Wirkungsziele", "Strategie und Wirkung"],
+    ["Offenheit, Zusammenarbeit und Beteiligung", "Offenheit, Zusammenarbeit, Demokratie"],
+    ["Bürger:innen im Mittelpunkt (Service)", "Bürger:innen im Mittelpunkt"],
+    ["führung & kultur", "Führung und Kultur"],
+  ]) {
+    assert.equal(erstelleKatalog(JSON.stringify({ massnahmen: [{ ...item, bereich: name }] }), "Testkommune").massnahmen[0].bereich, label);
+  }
+  for (const name of ["Digitalisierung", "Kooperation", "Personalentwicklung"]) {
+    assert.throws(() => erstelleKatalog(JSON.stringify({ massnahmen: [{ ...item, bereich: name }] }), "Testkommune"), { message: `Unbekannter Maßnahmenbereich: "${name}"` });
+  }
+});
+
 test("every accepted measure appears once in both grouping and export", () => {
   const massnahmen = ["eigen", "fremd"].flatMap((verantwortung) => ["niedrig", "hoch"].map((aufwand) => ({
     titel: `${verantwortung} ${aufwand}`, beschreibung: "Konkrete Maßnahme", bereich: "Personal", aufwand, verantwortung,

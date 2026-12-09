@@ -41,7 +41,7 @@ Das JSON muss diesem Schema entsprechen:
     {
       "titel": "Kurzer, aktiver Titel (max 60 Zeichen)",
       "beschreibung": "2-3 Sätze: Was genau tun, wie, warum das hilft. Konkret, kein Beratersprech.",
-      "bereich": "Eine der Kategorien: ${Object.values(KATEGORIEN).map((kat) => kat.label).join("; ")}",
+      "bereich": "Genau einer dieser Werte, wörtlich: ${Object.values(KATEGORIEN).map((kat) => kat.label).join(" | ")}",
       "aufwand": "niedrig ODER hoch",
       "verantwortung": "eigen ODER fremd",
       "wer": "Nur wenn verantwortung=fremd: Wer muss entscheiden? (z.B. 'Amtsleitung', 'Bürgermeister:in', 'IT-Referat', 'Gemeinderat')",
@@ -58,6 +58,7 @@ Regeln:
 - Die Bewertung erfolgte für die Ebene: ${ebeneLabel} — passe Maßnahmen auf diese Ebene an
 - Berücksichtige was für den jeweiligen Organisationstyp (${orgTyp}) und die Ebene (${ebeneLabel}) realistisch ist
 - Keine generischen Phrasen. Jede Maßnahme muss für diese konkrete Einheit spezifisch sein.
+- bereich übernimmt einen Wert aus dem Schema, auch wenn andere Abschnitte die Bereiche anders nennen.
 - Stützt sich eine Maßnahme auf Grunddaten oder Ratsvorlagen, nenne den Befund mit Kurzquelle in Klammern in der beschreibung, etwa (Destatis, Stand 31.12.2025). Keine URLs im Katalog.`;
 
       const userPrompt = `Verwaltungseinheit: ${orgTyp} "${orgName}"
@@ -75,7 +76,8 @@ ${nurAktualisieren ? "Aktualisiere und verfeinere den Maßnahmenkatalog basieren
 
 Antworte nur mit JSON.`;
 
-      return { mitBeratungsPrompt: true, anweisungen, nachrichten: [{ role: "user", content: userPrompt }], maxTokens: 8000 };
+      // The JSON takes about 2,000 tokens; models that think count their thinking against this limit too.
+      return { mitBeratungsPrompt: true, anweisungen, nachrichten: [{ role: "user", content: userPrompt }], maxTokens: 16_000 };
     },
     antwort: (text, { orgName }) => NextResponse.json(erstelleKatalog(text, orgName)),
   });
