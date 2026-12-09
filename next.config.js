@@ -14,6 +14,10 @@ const sicherheitsHeader = [
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Optional error reports (docs/deployment.md, "Error reports"). The Sentry SDK's runtime hook
+  // resolves itself from its node_modules folder, so it must not be bundled.
+  serverExternalPackages: ["@sentry/server-runtime-injection"],
+  experimental: { serverMinification: false },
   async headers() {
     return [{ source: "/:path*", headers: sicherheitsHeader }];
   },

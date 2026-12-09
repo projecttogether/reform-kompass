@@ -44,6 +44,7 @@ cp .env.local.example .env.local
 | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `MAILERSEND_API_KEY`, `MAIL_FROM` | Member accounts; see [deployment](docs/deployment.md#member-accounts) |
 | `KOMPASS_INHALTE_DIR` | Another folder with your own content; see [operator content](docs/content.md) |
 | `KONTO_EINWILLIGUNG`, `KONTO_SITZUNG_IP_UA` | Consent at sign-in, and storing IP address and user agent with sessions (off by default); see [data storage and privacy](docs/privacy.md) |
+| `SENTRY_DSN` | Error reports from the server to Sentry; see [deployment](docs/deployment.md#error-reports) |
 
 All variables are optional and server-side. Next.js loads `.env.local`.
 AI features stay off until a provider key and `AI_MODEL` are set. Provider requests use your
