@@ -66,6 +66,10 @@
 .katalog-btn-ghost { transition: background 0.15s, border-color 0.15s; }
 .katalog-btn-ghost:hover { background: rgba(100,210,180,0.1) !important; }
 
+/* Chat input in /check: at least 16px on narrow screens so iOS does not zoom on focus */
+.chat-eingabe { font-size: 13px; }
+@media (max-width: 767px) { .chat-eingabe { font-size: 16px; } }
+
 /* Privacy policy and terms from the operator's content folder (/datenschutz, /nutzungsbedingungen) */
 .rechtstext { font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }
 @media (max-width: 640px) { .rechtstext { hyphens: auto; } }
