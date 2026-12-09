@@ -1,6 +1,6 @@
 # Architecture and domain rules
 
-Reform-Kompass is one Next.js application. App Router pages render the
+VerwaltungsKompass is one Next.js application. App Router pages render the
 landing page and assessment. Browser components own presentation;
 modules in `src/lib/` own domain rules. Route handlers connect those modules to
 the configured AI provider (Anthropic or OpenAI) and, when member accounts are

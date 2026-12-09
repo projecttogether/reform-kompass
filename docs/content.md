@@ -36,7 +36,7 @@ Brand colors, page texts and the questionnaire are part of the code.
 | `link.url` | Must start with `https://` or `mailto:` |
 
 Unknown fields, other link types, or invalid JSON make the file invalid. The app
-then uses the name `Reform-Kompass` and no footer, and logs the problem at start.
+then uses the name `VerwaltungsKompass` and no footer, and logs the problem at start.
 
 ## Use your own content
 
@@ -47,7 +47,7 @@ directory.
 Build your own image on top of the published one. Pin a version you tested:
 
 ```dockerfile
-FROM ghcr.io/projecttogether/reform-kompass:main@sha256:<digest>
+FROM ghcr.io/projecttogether/verwaltungskompass:main@sha256:<digest>
 COPY --chown=node:node inhalte/ ./inhalte/
 COPY --chown=node:node marke/ ./public/marke/
 ```
@@ -58,7 +58,7 @@ Or mount the folders:
 docker run --rm --init --publish 127.0.0.1:3000:3000 \
   --volume "$PWD/inhalte:/app/inhalte:ro" \
   --volume "$PWD/marke:/app/public/marke:ro" \
-  ghcr.io/projecttogether/reform-kompass:main
+  ghcr.io/projecttogether/verwaltungskompass:main
 ```
 
 A mount replaces the whole folder, so include every file. At start the server

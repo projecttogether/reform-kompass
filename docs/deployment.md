@@ -104,19 +104,19 @@ Run these commands from the repository root. The build needs outbound access
 for the Node base image and npm packages. Fonts are part of the repository.
 
 ```bash
-docker build --tag reform-kompass:local .
+docker build --tag verwaltungskompass:local .
 docker run --detach --rm --init \
-  --name reform-kompass-local \
+  --name verwaltungskompass-local \
   --publish 127.0.0.1:3000:3000 \
-  reform-kompass:local
-docker ps --filter name=reform-kompass-local
+  verwaltungskompass:local
+docker ps --filter name=verwaltungskompass-local
 ```
 
 Once the container reports healthy:
 
 ```bash
 curl --fail http://localhost:3000/-/healthz
-docker logs --tail=100 reform-kompass-local
+docker logs --tail=100 verwaltungskompass-local
 ```
 
 Open [localhost:3000/check](http://localhost:3000/check) and exercise the
@@ -124,7 +124,7 @@ assessment. To enable AI in this preview, add `--env-file .env.local` before
 the image name in `docker run`. Stop and remove the preview with:
 
 ```bash
-docker stop reform-kompass-local
+docker stop verwaltungskompass-local
 ```
 
 The final image copies `.next/standalone`, `.next/static`, `public`, `inhalte/`,
@@ -134,7 +134,7 @@ and the SQL migrations in `drizzle/`. `src/lib/inhalte.ts` reads the
 are not runtime inputs.
 
 Every push to `main` that passes the checks also publishes the image as
-`ghcr.io/projecttogether/reform-kompass`, with the tags `main` and
+`ghcr.io/projecttogether/verwaltungskompass`, with the tags `main` and
 `sha-<commit>`. Pin the digest you tested in deployments.
 
 If packaging a standalone server outside Docker, include those static assets
@@ -148,7 +148,7 @@ After building the image above, check the content files as the image's default
 `node` user. This command needs no credentials and makes no provider requests:
 
 ```bash
-docker run --rm --network none --entrypoint node reform-kompass:local -e '
+docker run --rm --network none --entrypoint node verwaltungskompass:local -e '
   const fs = require("node:fs");
   for (const name of ["system-prompt.md", "knowledge-base.md", "betreiber.json"]) {
     const file = "/app/inhalte/" + name;

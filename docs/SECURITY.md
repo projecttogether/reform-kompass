@@ -3,10 +3,10 @@
 ## Private reporting
 
 Report vulnerabilities through
-[GitHub's private reporting](https://github.com/projecttogether/reform-kompass/security/advisories/new)
+[GitHub's private reporting](https://github.com/projecttogether/verwaltungskompass/security/advisories/new)
 or by email to `info@projecttogether.org`, the address in
 [ProjectTogether's imprint](https://projecttogether.org/impressum/), and ask for
-the Reform-Kompass security maintainer. Do not post security reports in public
+the VerwaltungsKompass security maintainer. Do not post security reports in public
 issues or pull requests.
 
 Include the affected revision, relevant route or file, the expected and actual

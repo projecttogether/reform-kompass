@@ -40,7 +40,7 @@ def abruf(pfad, daten=None):
     anfrage = urllib.request.Request(
         API + pfad,
         data=json.dumps(daten).encode() if daten is not None else None,
-        headers={"Content-Type": "application/json", "User-Agent": "Reform-Kompass-Datenaktualisierung"},
+        headers={"Content-Type": "application/json", "User-Agent": "VerwaltungsKompass-Datenaktualisierung"},
     )
     with urllib.request.urlopen(anfrage, timeout=120) as antwort:
         return json.load(antwort)
