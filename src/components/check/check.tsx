@@ -970,8 +970,8 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           .prose-sm strong { font-weight: 700 !important; }
           /* Mobile browsers count their toolbars into 100vh; dvh keeps the input row visible. */
           .chat-seite { height: 100vh; height: 100dvh; }
-          /* Long links and words wrap inside the bubbles; the input may shrink so the send button stays visible. */
-          .chat-panel { overflow-wrap: anywhere; }
+          /* Long links and words wrap in the bubbles and the catalogue; the input may shrink so the send button stays visible. */
+          .chat-panel, .katalog-panel { overflow-wrap: anywhere; }
           .chat-panel input, .chat-panel textarea { min-width: 0; }
           @media (max-width: 767px) {
             .mobile-tabs { display: block !important; position: sticky !important; top: 0 !important; z-index: 20 !important; }
