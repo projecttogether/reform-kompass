@@ -196,7 +196,8 @@ export function createBeratung(transport: BeratungTransport) {
       refreshPending = true;
       return;
     }
-    refreshPending = false;
+    // A refresh queued for an incomplete reply stays queued; this one uses the complete part only.
+    if (fortsetzbareAntwort(stand.messages) < 0) refreshPending = false;
     katalogController?.abort();
     const c = controller();
     katalogController = c;
@@ -273,7 +274,7 @@ export function createBeratung(transport: BeratungTransport) {
         (partial) => { if (current === revision) publish({ streamContent: sichtbarerStream(fortgesetzt(basis, partial)) }); },
       );
       if (current !== revision) return;
-      if (!antwort.vollstaendig && !antwort.text.trim()) throw new Error("Leere Beratungsantwort");
+      if (!antwort.text.trim()) throw new Error("Leere Beratungsantwort");
       const text = fortgesetzt(basis, antwort.text);
       let nachricht: Nachricht;
       if (antwort.vollstaendig) {
@@ -358,7 +359,8 @@ export function createBeratung(transport: BeratungTransport) {
       gestartet = savedMessages.length > 0;
       stand = { ...leererStand(), messages: savedMessages, katalog: savedKatalog };
       // A refresh an incomplete reply asked for still waits for the next complete reply.
-      refreshPending = savedMessages.some((m) => m.unvollstaendig && m.content.includes(KATALOG_MARKER));
+      const offen = fortsetzbareAntwort(savedMessages);
+      refreshPending = offen >= 0 && savedMessages[offen].content.includes(KATALOG_MARKER);
       publish({});
       ladeErklaerungen();
       if (gestartet && !savedKatalog) void refreshKatalog();

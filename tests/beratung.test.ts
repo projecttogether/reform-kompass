@@ -504,3 +504,42 @@ test("a continuation that starts with a list keeps its line breaks", async () =>
   await fortgesetzt;
   assert.equal(beratung.getSnapshot().messages.at(-1)?.content, "Drei Schritte helfen: \n\n1. Leitung gewinnen.");
 });
+
+test("a manual refresh during an incomplete reply keeps a postponed refresh for the complete reply", async () => {
+  const erste = deferred<ChatAntwort>();
+  const antworten = [() => erste.promise, async () => fertig("Und Zeit.")];
+  let kataloge = 0;
+  const beratung = setup({ chat: () => antworten.shift()!(), katalog: async () => { kataloge++; return katalog(); } });
+  const gesendet = beratung.sendMessage("Frage");
+  void beratung.refreshKatalog();
+  erste.resolve(halb("Das braucht ein Mandat. "));
+  await gesendet; await settle();
+  assert.equal(kataloge, 0, "the postponed refresh waits for the complete reply");
+  await beratung.refreshKatalog();
+  assert.equal(kataloge, 1);
+  await beratung.fortsetzen(); await settle();
+  assert.equal(kataloge, 2, "the postponed refresh still runs once the reply is complete");
+});
+
+test("a continuation that ends without text keeps the incomplete reply", async () => {
+  const antworten: ChatAntwort[] = [halb("Ein Teil der Antw"), fertig("")];
+  const beratung = setup({ chat: async () => antworten.shift()! });
+  await beratung.sendMessage("Frage");
+  const teil = beratung.getSnapshot().messages[1];
+  await beratung.fortsetzen();
+  assert.deepEqual(beratung.getSnapshot().messages[1], teil);
+  assert.equal(fortsetzbareAntwort(beratung.getSnapshot().messages), 1);
+});
+
+test("a reload does not revive the refresh of an older incomplete reply", async () => {
+  let kataloge = 0;
+  const beratung = createBeratung({ erklaerung: async () => "Einschätzung", chat: async () => fertig("Noch eine Antwort."), katalog: async () => { kataloge++; return katalog(); } });
+  beratung.restoreKontext(kontext, [
+    { role: "user", content: "Frage" },
+    { role: "assistant", content: "Teil. [KATALOG_AKTUALISIEREN]", unvollstaendig: true },
+    { role: "user", content: "Weiter" },
+    { role: "assistant", content: "Antwort." },
+  ], katalog(), true);
+  await beratung.sendMessage("Noch eine"); await settle();
+  assert.equal(kataloge, 0);
+});
