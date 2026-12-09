@@ -11,8 +11,9 @@ user, and listens on `0.0.0.0:3000`.
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Anthropic key for category explanations, advice, and catalogue | One provider key for AI features |
 | `OPENAI_API_KEY` | OpenAI key for the same AI features | One provider key for AI features |
+| `MISTRAL_API_KEY` | Mistral key for the same AI features | One provider key for AI features |
 | `AI_MODEL` | Model ID at the chosen provider, for example `claude-sonnet-4-6`; no built-in default | For AI features |
-| `AI_PROVIDER` | `anthropic` or `openai`; blank uses the provider whose key is set, Anthropic first | No |
+| `AI_PROVIDER` | `anthropic`, `openai` or `mistral`; blank uses the provider whose key is set, in that order | No |
 | `AI_EFFORT` | Effort level passed to the provider unchanged; blank uses the provider default | No |
 | `DATABASE_URL` | PostgreSQL connection string | Only for accounts |
 | `BETTER_AUTH_SECRET` | Signs sessions and hashes codes; at least 32 random characters (`openssl rand -base64 32`) | Only for accounts |
@@ -48,16 +49,21 @@ after changing variables. Changing keys does not require an image rebuild.
 
 ## AI provider and model
 
-AI uses Anthropic or OpenAI. Set one provider key and `AI_MODEL`:
+AI uses Anthropic, OpenAI or Mistral. Set one provider key and `AI_MODEL`:
 
-- `AI_PROVIDER` selects the provider. Without it, Anthropic is used when
-  `ANTHROPIC_API_KEY` is set, otherwise OpenAI.
+- `AI_PROVIDER` selects the provider. Without it, the first provider whose key
+  is set is used: Anthropic, then OpenAI, then Mistral.
 - `AI_MODEL` is passed to the provider unchanged, for example
   `claude-sonnet-4-6`. The application has no default model; choose one that
   your provider account offers.
 - `AI_EFFORT` is optional and passed unchanged, to Anthropic as
-  `output_config.effort` and to OpenAI as `reasoning.effort`. Not every model
-  accepts every level; an unsupported value makes provider requests fail.
+  `output_config.effort`, to OpenAI as `reasoning.effort` and to Mistral as
+  `reasoning_effort`. Not every model accepts every level; an unsupported value
+  makes provider requests fail.
+
+Mistral requests use Mistral's Chat Completions API, which has no built-in web
+search (Mistral offers it through its Agents and Conversations APIs). Advice with
+Mistral, as with OpenAI, therefore answers without web search. Reasoning models' thinking is not shown.
 
 All three advice routes use the same model. Models that think or reason before
 answering spend part of the output token limit (1,500, 5,000 and 8,000 tokens) on
@@ -69,7 +75,7 @@ and catalogues. Roll back by restoring the previous values and restarting.
 Chat and catalogue requests begin with the same advice prompt, unchanged across requests, routes and users. Anthropic requests mark it for
 caching, and chat requests also cache the conversation for the next turn. OpenAI
 caches prompt prefixes of 1,024 tokens or more automatically; requests share one
-`prompt_cache_key`. Cached input is billed at a fraction of the normal input
+`prompt_cache_key`. Mistral caches long repeated prompt prefixes automatically. Cached input is billed at a fraction of the normal input
 price. Cache entries expire after a few minutes without use, so the first
 request after a quiet period writes the cache again.
 
@@ -87,9 +93,9 @@ KI-Nutzung {"route":"chat","anbieter":"anthropic","modell":"claude-sonnet-4-6","
 | `route` | `chat`, `katalog` or `erklaerung` |
 | `eingabeGesamt` | All input tokens, including cached ones |
 | `cacheGelesen` | Input tokens served from the cache |
-| `cacheGeschrieben` | Input tokens written to the cache; OpenAI may report 0 |
+| `cacheGeschrieben` | Input tokens written to the cache; OpenAI may report 0, Mistral always reports 0 |
 | `ausgabe` | Output tokens, including thinking or reasoning |
-| `ende` | Provider stop reason. `max_tokens` or `max_output_tokens` means a truncated answer; `abgebrochen` or `fehler` means the call did not finish |
+| `ende` | Provider stop reason. `max_tokens`, `max_output_tokens` or `length` means a truncated answer; `abgebrochen` or `fehler` means the call did not finish |
 | `dauerMs` | Time from the request to the end of the answer |
 
 Token fields are `null` when the call ended before the provider reported them.
@@ -239,7 +245,7 @@ in the browser's `sessionStorage` under `kompass_sitzung`. A reload in the same 
 restores them; closing the tab discards them. Deployments do not affect them.
 
 AI requests send municipal context, official base data, and assessment evidence to
-the configured provider, Anthropic or OpenAI. With Anthropic, the chat model may
+the configured provider, Anthropic, OpenAI or Mistral. With Anthropic, the chat model may
 also run Anthropic's web search with queries it derives from the conversation,
 usually naming the municipality. The server itself requests public municipal
 politics data from Wikidata and, for municipalities with an OParl system, from

@@ -3,7 +3,7 @@
 VerwaltungsKompass is one Next.js application. App Router pages render the
 landing page and assessment. Browser components own presentation;
 modules in `src/lib/` own domain rules. Route handlers connect those modules to
-the configured AI provider (Anthropic or OpenAI) and, when member accounts are
+the configured AI provider (Anthropic, OpenAI or Mistral) and, when member accounts are
 configured, to PostgreSQL. There is no
 job queue; a timer in the server process removes expired accounts.
 
@@ -17,7 +17,7 @@ job queue; a timer in the server process removes expired accounts.
 | [massnahmenkatalog.ts](../src/lib/massnahmenkatalog.ts) | Catalogue acceptance, metadata, grouping, and Markdown export |
 | [ai-config.ts](../src/lib/ai-config.ts) | AI provider, model and effort from the environment; request-time availability |
 | [ki-anfrage.ts](../src/lib/ki-anfrage.ts) | Fixed order of every advice request (settings, budget, body, provider slot, provider call, response), slot release on every path, advice prompt first |
-| [ki-anbieter.ts](../src/lib/ki-anbieter.ts) | Anthropic and OpenAI calls, prompt caching of the shared advice prompt, token usage log |
+| [ki-anbieter.ts](../src/lib/ki-anbieter.ts) | Anthropic, OpenAI and Mistral calls, prompt caching of the shared advice prompt, token usage log |
 | [inhalte.ts](../src/lib/inhalte.ts) | Operator content: folder, prompt files, product name and footer, start log |
 | [beratung-prompt.ts](../src/lib/beratung-prompt.ts) | Advice prompt: operator instructions, reply protocol, operator reference material |
 | [beratung-protokoll.ts](../src/lib/beratung-protokoll.ts) | The reply protocol the model must follow, as part of the code |

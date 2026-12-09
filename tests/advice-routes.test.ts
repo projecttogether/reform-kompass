@@ -85,7 +85,7 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
     res.end();
   });
   // Both keys and no explicit provider: Anthropic is the default.
-  setzeEnv(t, { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "architecture-test-only", OPENAI_API_KEY: "must-not-be-used", AI_PROVIDER: undefined, AI_MODEL: "test-modell", AI_EFFORT: undefined });
+  setzeEnv(t, { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "architecture-test-only", OPENAI_API_KEY: "must-not-be-used", MISTRAL_API_KEY: undefined, AI_PROVIDER: undefined, AI_MODEL: "test-modell", AI_EFFORT: undefined });
   const nutzung = nutzungsLog(t);
 
   const assessment = { antworten: kontext.antworten, score_prozent: 99, stufe: "5", kategorie_scores: {} };
@@ -216,6 +216,62 @@ test("an OpenAI stream that is cut off never counts as a finished answer", async
   const response = await erklaerung(new NextRequest("http://localhost/api/erklaerung", { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: abbruch.signal }));
   assert.equal(response.status, 500, "partial text must not be returned as an explanation");
   assert.equal(nutzung.at(-1)!.ende, "abgebrochen");
+});
+
+const mistralChunk = (delta: object, finish_reason: string | null = null, usage?: object) =>
+  `data: ${JSON.stringify({ id: "mistral-test", object: "chat.completion.chunk", created: 0, model: "test", choices: [{ index: 0, delta, finish_reason }], ...(usage ? { usage } : {}) })}\n\n`;
+
+test("Mistral receives the cached advice prompt first, the effort and the conversation, and only the answer text is returned", async (t) => {
+  let output = "Antwort von Mistral";
+  const { captured, url } = await loopback(t, (_body, res) => {
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+    // Reasoning models send thinking and text as content chunks; the thinking is not part of the answer.
+    res.write(mistralChunk({ role: "assistant", content: [{ type: "thinking", thinking: [{ type: "text", text: "Ich überlege." }] }] }));
+    res.write(mistralChunk({ content: [{ type: "thinking", thinking: [{ type: "text", text: "Fertig." }], closed: true }, { type: "text", text: output.slice(0, 8) }] }));
+    res.write(mistralChunk({ content: output.slice(8) }, "stop", { prompt_tokens: 15500, total_tokens: 15580, completion_tokens: 80, prompt_tokens_details: { cached_tokens: 15000 } }));
+    res.write("data: [DONE]\n\n");
+    res.end();
+  });
+  setzeEnv(t, { MISTRAL_BASE_URL: url, MISTRAL_API_KEY: "mistral-test-only", ANTHROPIC_API_KEY: "must-not-be-used", OPENAI_API_KEY: "must-not-be-used", AI_PROVIDER: "mistral", AI_MODEL: "mistral-test-modell", AI_EFFORT: "high" });
+  const nutzung = nutzungsLog(t);
+
+  const assessment = { antworten: kontext.antworten };
+  const messages = [{ role: "user", content: "Beratung" }, { role: "assistant", content: "Rückfrage" }, { role: "user", content: "Antwort" }];
+  const response = await chat(request("chat", { ...kontext, assessment, messages }));
+  assert.equal(await response.text(), "Antwort von Mistral");
+  const chatBody = captured.at(-1)! as ProviderBody & { messages: { role: string; content: string }[] };
+  assert.equal(chatBody.model, "mistral-test-modell");
+  assert.equal(chatBody.stream, true);
+  assert.equal(chatBody.reasoning_effort, "high");
+  assert.equal(chatBody.max_tokens, 5000);
+  assert.equal(chatBody.tools, undefined, "Mistral answers without web search");
+  const [gemeinsam, anfrage, ...verlauf] = chatBody.messages;
+  assert.deepEqual(gemeinsam, { role: "system", content: readAdvicePrompt() });
+  assert.equal(anfrage.role, "system");
+  assertAdvicePrompt(`${gemeinsam.content}\n\n${anfrage.content}`);
+  assert.deepEqual(verlauf, messages);
+  assert.deepEqual(nutzung.at(-1), { ...nutzung.at(-1), route: "chat", anbieter: "mistral", modell: "mistral-test-modell", eingabeGesamt: 15500, cacheGelesen: 15000, cacheGeschrieben: 0, ausgabe: 80, ende: "stop" });
+
+  output = JSON.stringify({ massnahmen: katalog().massnahmen });
+  const accepted = await katalogRoute(request("katalog", { ...kontext, assessment }));
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).massnahmen.length, 1);
+  assert.deepEqual((captured.at(-1)! as typeof chatBody).messages[0], gemeinsam, "chat and catalogue share one cache prefix");
+  assert.equal(nutzung.at(-1)!.route, "katalog");
+});
+
+test("a Mistral stream without a finish reason never counts as a finished answer", async (t) => {
+  const { url } = await loopback(t, (_body, res) => {
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write(mistralChunk({ content: "Halbe Antw" }));
+    res.end();
+  });
+  setzeEnv(t, { MISTRAL_BASE_URL: url, MISTRAL_API_KEY: "mistral-test-only", ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, AI_PROVIDER: undefined, AI_MODEL: "mistral-test-modell", AI_EFFORT: undefined });
+  const nutzung = nutzungsLog(t);
+  t.mock.method(console, "error", () => {});
+  const response = await erklaerung(request("erklaerung", { ...kontext, kategorie: "strategie" }));
+  assert.equal(response.status, 500, "partial text must not be returned as an explanation");
+  assert.deepEqual(nutzung.at(-1), { ...nutzung.at(-1), anbieter: "mistral", ende: "fehler" });
 });
 
 test("every advice request gives its provider slot back: finished, cancelled, failed or with invalid output", async (t) => {

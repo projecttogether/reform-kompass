@@ -38,9 +38,9 @@ cp .env.local.example .env.local
 
 | Variable | Enables |
 | --- | --- |
-| `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Category explanations, advice chat, and the action catalogue |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `MISTRAL_API_KEY` | Category explanations, advice chat, and the action catalogue |
 | `AI_MODEL` | Model ID at the chosen provider, for example `claude-sonnet-4-6`; there is no built-in default |
-| `AI_PROVIDER`, `AI_EFFORT` | Optional provider choice (`anthropic` or `openai`) and effort level; see [deployment](docs/deployment.md#ai-provider-and-model) |
+| `AI_PROVIDER`, `AI_EFFORT` | Optional provider choice (`anthropic`, `openai` or `mistral`) and effort level; see [deployment](docs/deployment.md#ai-provider-and-model) |
 | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `MAILERSEND_API_KEY`, `MAIL_FROM` | Member accounts; see [deployment](docs/deployment.md#member-accounts) |
 | `KOMPASS_INHALTE_DIR` | Another folder with your own content; see [operator content](docs/content.md) |
 
@@ -88,7 +88,7 @@ history for secrets and audits production dependencies. See
 [development](docs/development.md) for validation and manual checks.
 
 The stack is Next.js 16 with the App Router, React 19, strict TypeScript,
-Tailwind CSS, and the Anthropic and OpenAI SDKs. The
+Tailwind CSS, and the Anthropic and OpenAI SDKs (the OpenAI SDK also calls Mistral). The
 [package manifest](package.json) and lockfile define the installed versions.
 
 ## Deployment
