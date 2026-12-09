@@ -28,10 +28,22 @@ export function ChatEingabe({ wert, onAendern, onSenden, maxLaenge }: {
 }) {
   const feld = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => passeHoeheAn(feld.current), [wert]);
+  // The width changes with the window, the catalogue divider and a hidden tab becoming visible.
+  // Only a width change needs a new height; the height is set in the next frame, outside the
+  // observer callback, so the observer does not report a resize loop.
   useEffect(() => {
-    const anpassen = () => passeHoeheAn(feld.current);
-    window.addEventListener("resize", anpassen);
-    return () => window.removeEventListener("resize", anpassen);
+    const el = feld.current;
+    if (!el) return;
+    let breite = el.offsetWidth;
+    let frame = 0;
+    const beobachter = new ResizeObserver(() => {
+      if (el.offsetWidth === breite) return;
+      breite = el.offsetWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => passeHoeheAn(el));
+    });
+    beobachter.observe(el);
+    return () => { beobachter.disconnect(); cancelAnimationFrame(frame); };
   }, []);
 
   return (
