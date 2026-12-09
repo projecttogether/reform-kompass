@@ -61,9 +61,9 @@ AI uses Anthropic, OpenAI or Mistral. Set one provider key and `AI_MODEL`:
   `reasoning_effort`. Not every model accepts every level; an unsupported value
   makes provider requests fail.
 
-Mistral requests use Mistral's Chat Completions API. Its built-in web search is
-only available in Mistral's Agents API, so advice with Mistral, as with OpenAI,
-answers without web search. Reasoning models' thinking is not shown.
+Mistral requests use Mistral's Chat Completions API, which has no built-in web
+search (Mistral offers it through its Agents and Conversations APIs). Advice with
+Mistral, as with OpenAI, therefore answers without web search. Reasoning models' thinking is not shown.
 
 All three advice routes use the same model. Models that think or reason before
 answering spend part of the output token limit (1,500, 5,000 and 8,000 tokens) on

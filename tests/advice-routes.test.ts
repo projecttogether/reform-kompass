@@ -85,7 +85,7 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
     res.end();
   });
   // Both keys and no explicit provider: Anthropic is the default.
-  setzeEnv(t, { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "architecture-test-only", OPENAI_API_KEY: "must-not-be-used", AI_PROVIDER: undefined, AI_MODEL: "test-modell", AI_EFFORT: undefined });
+  setzeEnv(t, { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "architecture-test-only", OPENAI_API_KEY: "must-not-be-used", MISTRAL_API_KEY: undefined, AI_PROVIDER: undefined, AI_MODEL: "test-modell", AI_EFFORT: undefined });
   const nutzung = nutzungsLog(t);
 
   const assessment = { antworten: kontext.antworten, score_prozent: 99, stufe: "5", kategorie_scores: {} };
