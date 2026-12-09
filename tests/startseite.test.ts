@@ -147,6 +147,19 @@ test("sections without content for the current AI state are hidden", () => {
     kontakt: { titel: "K", links: [] },
   }, { ki: false, datenschutzSeite: true });
   assert.deepEqual(leer, { hintergrund: [], betreiber: { titel: "B", text: "A", link: undefined } });
+
+  const nurKommentar = startseiteFuer({
+    hintergrund: [{ titel: "H", text: "<!-- TODO -->" }],
+    kontakt: { titel: "K", text: "<!-- TODO --> <br>", links: [] },
+  }, { ki: false, datenschutzSeite: false });
+  assert.deepEqual(nurKommentar, { hintergrund: [] });
+
+  const autolinks = startseiteFuer({
+    hintergrund: [{ titel: "H", text: "<https://example.org>" }],
+    kontakt: { titel: "K", text: "<kontakt@example.org>", links: [] },
+  }, { ki: false, datenschutzSeite: false });
+  assert.equal(autolinks.hintergrund.length, 1);
+  assert.equal(autolinks.kontakt?.text, "<kontakt@example.org>");
 });
 
 test("the privacy summary links to the privacy page only when it has text", (t) => {

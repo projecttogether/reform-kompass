@@ -79,7 +79,7 @@ function Datenschutz({ datenschutz }: { datenschutz: NonNullable<StartseitenAnsi
       <Ueberschrift id="startseite-datenschutz">{datenschutz.titel}</Ueberschrift>
       <InhaltText text={datenschutz.text} className={`${styles.text} ${styles.einleitung}`} />
       {datenschutz.seite && (
-        <Link href="/datenschutz" className={`${styles.link} ${styles.weiter}`}>Zur Datenschutzerklärung</Link>
+        <Link href="/datenschutz" className={`${styles.link} ${styles.weiter}`}>Zu den Datenschutzhinweisen</Link>
       )}
     </section>
   );

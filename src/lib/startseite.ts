@@ -101,7 +101,11 @@ export function ablaufSchritte(ki: boolean): Ablaufschritt[] {
   return schritte;
 }
 
-const waehle = (v: Variante | undefined, ki: boolean) => (typeof v === "string" ? v : v?.[ki ? "mitKi" : "ohneKi"]);
+// Raw HTML is not rendered, so a text of only comments or tags would leave an empty section.
+// A tag name ends at a space, "/" or ">", so autolinks like <https://…> or <a@b.org> stay.
+const HTML = /<!--[\s\S]*?-->|<\/?[A-Za-z][A-Za-z0-9-]*(?:[\s/][^>]*)?>/g;
+const sichtbar = (t: string | undefined) => (t?.replace(HTML, "").trim() ? t : undefined);
+const waehle = (v: Variante | undefined, ki: boolean) => sichtbar(typeof v === "string" ? v : v?.[ki ? "mitKi" : "ohneKi"]);
 
 /** Picks the texts for the AI state and drops sections that are left without content. */
 export function startseiteFuer(inhalt: Startseite, { ki, datenschutzSeite }: { ki: boolean; datenschutzSeite: boolean }): StartseitenAnsicht {

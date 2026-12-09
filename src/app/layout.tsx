@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { MarkeProvider } from "@/components/marke";
+import { getAiCapabilities } from "@/lib/ai-config";
 import { leseBetreiber } from "@/lib/inhalte";
 import "./globals.css";
 
@@ -29,7 +30,9 @@ export function generateMetadata(): Metadata {
   const { name } = leseBetreiber();
   return {
     title: { default: name, template: `%s · ${name}` },
-    description: "KI-gestützte Reifegradbewertung und Beratung für öffentliche Verwaltungen",
+    description: getAiCapabilities().advice
+      ? "KI-gestützte Reifegradbewertung und Beratung für öffentliche Verwaltungen"
+      : "Reifegradbewertung für öffentliche Verwaltungen",
     icons: { icon: { url: "/marke/icon.svg", type: "image/svg+xml" } },
   };
 }
