@@ -12,8 +12,8 @@ job queue; a timer in the server process removes expired accounts.
 | Module | Responsibility |
 | --- | --- |
 | [reifegrad-model.ts](../src/lib/reifegrad-model.ts) | Questionnaire, categories, scoring, input validation, and evidence formatting |
-| [beratung.ts](../src/lib/beratung.ts) | Conversation state, explanations, follow-up parsing, and catalogue request ordering |
-| [beratung-http.ts](../src/lib/beratung-http.ts) | Browser transport for the three advice endpoints |
+| [beratung.ts](../src/lib/beratung.ts) | Conversation state, explanations, follow-up parsing, continuation of incomplete replies, and catalogue request ordering |
+| [beratung-http.ts](../src/lib/beratung-http.ts) | Browser transport for the three advice endpoints and the end of the chat stream |
 | [massnahmenkatalog.ts](../src/lib/massnahmenkatalog.ts) | Catalogue acceptance, metadata, grouping, and Markdown export |
 | [ai-config.ts](../src/lib/ai-config.ts) | AI provider, model and effort from the environment; request-time availability |
 | [ki-anfrage.ts](../src/lib/ki-anfrage.ts) | Fixed order of every advice request (settings, budget, body, provider slot, provider call, response), slot release on every path, advice prompt first |
@@ -173,6 +173,25 @@ cities the six fetched pages cover only recent days; web search fills the gap.
 The model can return a structured follow-up or request a catalogue refresh with
 `[KATALOG_AKTUALISIEREN]`. The module removes the marker from displayed text.
 See [AI content](ai/README.md) for the exact protocol and prompt composition.
+
+A reply is incomplete when the provider stopped at its output limit or the chat
+stream broke off before its [end status](api.md#chat-stream). `beratung.ts`
+keeps the received text, marks the message `unvollstaendig`, and shows it as the
+stream showed it, without interpreting a follow-up question in it. The chat
+shows a notice and offers to continue the last reply. Continuing sends the
+conversation with the reply cut at its last complete word, plus a fixed request
+to continue that never becomes part of the conversation, and appends the new
+text to the same message; a reply without a complete word is requested again.
+A failed continuation, or one that breaks off without new text, adds the usual
+error notice and leaves the reply as it was and continuable. An incomplete reply
+refreshes no catalogue: a refresh it requests, or one postponed for it, runs
+once the reply is complete, also after a reload. Catalogue requests leave an
+incomplete reply out of the conversation. Saved and tab state keep the mark, so
+the reply can be continued after a reload; returning to the conversation does
+not continue it automatically. A reply never grows past the per-message limit of
+later requests and saved assessments: longer text ends at its last whole word
+within the limit and stays incomplete, and a reply with less than 1,000
+characters of room left is not offered for continuation.
 
 The catalogue module accepts a nonempty list with nonblank titles and
 descriptions, canonical German category labels, and valid classifications. A
