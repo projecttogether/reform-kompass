@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createBeratung, einleitung, fortsetzbareAntwort, sichtbarerText, type BeratungTransport, type BeratungKontext, type ChatAntwort, type Nachricht } from "../src/lib/beratung";
 import { deferred, katalog, kontext, settle } from "./fixtures";
+import { MAX_KI_NACHRICHT_ZEICHEN, waehleKiVerlauf } from "../src/lib/ki-verlauf";
 
 /** A reply the provider finished. */
 const fertig = (text: string): ChatAntwort => ({ text, vollstaendig: true });
@@ -364,6 +365,26 @@ test("an incomplete reply is kept and marked, and continuing appends to the same
   assert.deepEqual(beratung.getSnapshot().messages, [frage, { role: "assistant", content: "Das braucht politische Rückendeckung und ein klares Mandat." }], "one complete reply, without the continuation request");
   await beratung.fortsetzen();
   assert.equal(histories.length, 2, "a complete reply is not continued");
+});
+
+test("a continued reply stays within the message limit, and a reply at the limit is not continued", async () => {
+  const woerter = (n: number) => "Wort ".repeat(n);
+  const antworten: ChatAntwort[] = [halb(woerter(3_000) + "hal"), fertig(woerter(2_000) + "Ende.")];
+  const histories: Nachricht[][] = [];
+  const beratung = setup({ chat: async (_, history) => { histories.push(history); return antworten.shift() ?? fertig("Weiter"); } });
+  await beratung.sendMessage("Bitte ausführlich");
+  assert.equal(fortsetzbareAntwort(beratung.getSnapshot().messages), 1);
+  await beratung.fortsetzen();
+  const antwort = beratung.getSnapshot().messages[1];
+  assert.ok(antwort.content.length <= MAX_KI_NACHRICHT_ZEICHEN, `${antwort.content.length} characters`);
+  assert.equal(antwort.unvollstaendig, true, "the cut text is marked even though the provider finished");
+  assert.match(antwort.content, /Wort$/, "cut after a whole word");
+  assert.equal(fortsetzbareAntwort(beratung.getSnapshot().messages), -1, "too little room is left to continue");
+  await beratung.fortsetzen();
+  assert.equal(histories.length, 2);
+  assert.doesNotThrow(() => waehleKiVerlauf(beratung.getSnapshot().messages), "later requests still accept the conversation");
+  await beratung.sendMessage("Danke");
+  assert.equal(beratung.getSnapshot().messages.at(-1)?.content, "Weiter");
 });
 
 test("an incomplete reply refreshes no catalogue; postponed and requested refreshes wait for the complete reply", async () => {

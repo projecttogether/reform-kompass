@@ -1,5 +1,6 @@
 import { berechneScore, EBENEN, type Ebene, type Kategorie } from "./reifegrad-model";
 import { leseKatalog, type Katalog } from "./massnahmenkatalog";
+import { MAX_KI_NACHRICHT_ZEICHEN } from "./ki-verlauf";
 
 export interface BeratungKontext {
   orgName: string;
@@ -54,6 +55,11 @@ function leererStand(): BeratungStand {
 // The reply protocol from beratung-protokoll.ts. This module is the only place that parses it.
 const RUECKFRAGE = "RÜCKFRAGE:";
 const KATALOG_MARKER = "[KATALOG_AKTUALISIEREN]";
+// Every reply, also one grown by continuations, must fit the per-message limit of later requests
+// and saved assessments, with room for a kept refresh marker. A reply with less room left than
+// MIN_FORTSETZUNG is not continued.
+const MAX_ANTWORT = MAX_KI_NACHRICHT_ZEICHEN - KATALOG_MARKER.length;
+const MIN_FORTSETZUNG = 1_000;
 // Sent after an incomplete reply to continue it; it is not part of the conversation.
 const FORTSETZUNG = "Deine letzte Antwort wurde unterbrochen. Setze sie direkt nach ihrem letzten Wort fort, ohne etwas zu wiederholen und ohne Einleitung.";
 
@@ -88,7 +94,8 @@ export function sichtbarerText(nachricht: Nachricht): string {
 /** Index of the reply that `fortsetzen` continues: an incomplete reply followed only by error notices, or -1. */
 export function fortsetzbareAntwort(messages: Nachricht[]): number {
   const i = messages.findLastIndex((m) => !m.error);
-  return messages[i]?.role === "assistant" && messages[i].unvollstaendig ? i : -1;
+  const m = messages[i];
+  return m?.role === "assistant" && m.unvollstaendig && m.content.replaceAll(KATALOG_MARKER, "").length <= MAX_ANTWORT - MIN_FORTSETZUNG ? i : -1;
 }
 
 // The text up to its last whitespace, so a continuation never starts inside a cut-off word;
@@ -102,6 +109,13 @@ function bisZumLetztenWort(text: string) {
 // that starts the continuation keeps its own line.
 function fortgesetzt(basis: string, teil: string) {
   return basis ? basis + teil.replace(/^[ \t]+/, "") : teil;
+}
+
+// A reply longer than MAX_ANTWORT ends at its last whole word within the limit.
+function aufGrenze(text: string) {
+  if (text.length <= MAX_ANTWORT) return text;
+  const anfang = text.slice(0, MAX_ANTWORT);
+  return bisZumLetztenWort(anfang).trimEnd() || anfang;
 }
 
 function interpretiereAntwort(raw: string) {
@@ -271,13 +285,14 @@ export function createBeratung(transport: BeratungTransport) {
         kontext,
         verlauf,
         c.signal,
-        (partial) => { if (current === revision) publish({ streamContent: sichtbarerStream(fortgesetzt(basis, partial)) }); },
+        (partial) => { if (current === revision) publish({ streamContent: sichtbarerStream(aufGrenze(fortgesetzt(basis, partial))) }); },
       );
       if (current !== revision) return;
       if (!antwort.text.trim()) throw new Error("Leere Beratungsantwort");
-      const text = fortgesetzt(basis, antwort.text);
+      const ganz = fortgesetzt(basis, antwort.text);
+      const text = aufGrenze(ganz);
       let nachricht: Nachricht;
-      if (antwort.vollstaendig) {
+      if (antwort.vollstaendig && text === ganz) {
         ({ nachricht, aktualisieren } = interpretiereAntwort(text));
         aktualisieren ||= verlangt;
       } else {

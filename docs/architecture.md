@@ -188,7 +188,10 @@ refreshes no catalogue: a refresh it requests, or one postponed for it, runs
 once the reply is complete, also after a reload. Catalogue requests leave an
 incomplete reply out of the conversation. Saved and tab state keep the mark, so
 the reply can be continued after a reload; returning to the conversation does
-not continue it automatically.
+not continue it automatically. A reply never grows past the per-message limit of
+later requests and saved assessments: longer text ends at its last whole word
+within the limit and stays incomplete, and a reply with less than 1,000
+characters of room left is not offered for continuation.
 
 The catalogue module accepts a nonempty list with nonblank titles and
 descriptions, canonical German category labels, and valid classifications. A
