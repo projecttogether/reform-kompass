@@ -19,6 +19,7 @@ import { useBeratung } from "./use-beratung";
 import { KatalogSidebar } from "./katalog-sidebar";
 import { exportiereErgebnis, exportiereVollbericht } from "./pdf-export";
 import { KommuneInput } from "./kommune-input";
+import { ChatEingabe } from "./chat-eingabe";
 import { ladeSitzung, loescheSitzung, speichereSitzung } from "./sitzungsspeicher";
 import { useBewertungSpeicher } from "./use-bewertung-speicher";
 import { SpeicherKnopf } from "./speicher-knopf";
@@ -794,7 +795,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                         <div className="prose prose-sm" style={{ maxWidth: "none", fontSize: "12px", lineHeight: 1.6 }}>
                           <ReactMarkdown>{m.content}</ReactMarkdown>
                         </div>
-                      ) : m.content}
+                      ) : <span style={{ whiteSpace: "pre-wrap" }}>{m.content}</span>}
                     </div>
                   </div>
                   );
@@ -872,7 +873,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
             })()}
 
             <div style={{ padding: "10px 16px 16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-              <div style={{ maxWidth: "580px", margin: "0 auto", display: "flex", gap: "8px" }}>
+              <div style={{ maxWidth: "580px", margin: "0 auto", display: "flex", gap: "8px", alignItems: "flex-end" }}>
                 <button
                   onClick={() => goToPhase("ergebnis")}
                   className="btn-ghost"
@@ -880,14 +881,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                 >
                   ← Zurück
                 </button>
-                <input
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
-                  placeholder="Frage stellen..."
-                  maxLength={MAX_EINGABE}
-                  style={{ flex: 1, padding: "10px 14px", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "4px", fontSize: "13px", background: "rgba(255,255,255,0.07)", outline: "none", color: "#ffffff" }}
-                />
+                <ChatEingabe wert={chatInput} onAendern={setChatInput} onSenden={() => sendMessage()} maxLaenge={MAX_EINGABE} />
                 <button
                   onClick={() => sendMessage()}
                   disabled={!chatInput.trim() || chatLaed}
