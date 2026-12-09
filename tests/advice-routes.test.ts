@@ -130,7 +130,8 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
   assert.equal(katalogBody.system![0].text, chatBody.system![0].text, "chat and catalogue share one cache prefix");
   assert.equal(katalogBody.cache_control, undefined, "the unique catalogue request is not cached as a whole");
   assert.equal((await accepted.json()).massnahmen.length, 1);
-  assert.match(katalogSystem, /Eine der Kategorien: Strategie und Wirkung; Führung und Kultur; Personal; Bürger:innen im Mittelpunkt; Offenheit, Zusammenarbeit, Demokratie/);
+  assert.match(katalogSystem, /Genau einer dieser Werte, wörtlich: Strategie und Wirkung \| Führung und Kultur \| Personal \| Bürger:innen im Mittelpunkt \| Offenheit, Zusammenarbeit, Demokratie/);
+  assert.equal(katalogBody.max_tokens, 16_000, "thinking models need room beyond the catalogue's JSON");
   assert.match(katalogBody.messages[0].content, /Kein Budget/);
   assert.match(katalogBody.messages[0].content, /Amtsleitung, Fachbereich Personal/);
   assert.match(katalogBody.messages[0].content, /Bewährte Maßnahme/);

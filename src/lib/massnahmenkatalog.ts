@@ -36,13 +36,27 @@ function text(value: unknown): string {
   return value.trim();
 }
 
+const BEREICHE = Object.values(KATEGORIEN).map((k) => k.label);
+const erstesWort = (name: string) => name.toLocaleLowerCase("de").match(/[\p{L}:]+/u)?.[0] ?? "";
+
+/**
+ * The exact label, or a longer name of the same area that starts with the label's first word,
+ * as advice prompts may use ("Strategie und Wirkungsziele"). Other names, such as
+ * "Digitalisierung", are rejected rather than mapped to an area.
+ */
+function leseBereich(value: unknown): string {
+  const bereich = text(value);
+  if (BEREICHE.includes(bereich)) return bereich;
+  const treffer = BEREICHE.filter((label) => erstesWort(label) === erstesWort(bereich));
+  if (treffer.length === 1) return treffer[0];
+  throw new Error(`Unbekannter Maßnahmenbereich: ${JSON.stringify(bereich.slice(0, 80))}`);
+}
+
 function leseMassnahmen(value: unknown): Massnahme[] {
   if (!Array.isArray(value) || value.length === 0) throw new Error("Der Maßnahmenkatalog enthält keine Maßnahmen");
-  const bereiche = new Set(Object.values(KATEGORIEN).map((k) => k.label));
   return value.map((entry) => {
     const m = object(entry);
-    const bereich = text(m.bereich);
-    if (!bereiche.has(bereich)) throw new Error("Unbekannter Maßnahmenbereich");
+    const bereich = leseBereich(m.bereich);
     if (m.aufwand !== "niedrig" && m.aufwand !== "hoch") throw new Error("Ungültiger Aufwand");
     const inhalt: MassnahmeInhalt = { titel: text(m.titel), beschreibung: text(m.beschreibung), bereich, aufwand: m.aufwand };
     if (m.verantwortung === "fremd") {
