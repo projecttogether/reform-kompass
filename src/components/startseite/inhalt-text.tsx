@@ -4,9 +4,11 @@ import { istErlaubterLink } from "@/lib/startseite";
 // Operator Markdown on the home page. Only paragraphs, emphasis, lists and https or
 // mailto links are rendered. Raw HTML is dropped; images, headings and other elements
 // keep only their text, and links with any other target become plain text.
-const ERLAUBT = ["p", "br", "strong", "em", "ul", "ol", "li", "a"];
+const ERLAUBT = ["p", "br", "strong", "em", "ul", "ol", "li", "a", "img"];
 
 const komponenten: Components = {
+  // Images are never loaded; their alt text stays, so a linked image keeps a link text.
+  img: ({ alt }) => <>{alt}</>,
   a: ({ href, children }) => {
     if (!href || !istErlaubterLink(href)) return <>{children}</>;
     return href.startsWith("https://")

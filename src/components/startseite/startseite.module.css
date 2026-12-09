@@ -24,6 +24,7 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
 }
 
 .titel {
@@ -345,6 +346,7 @@
   font-size: 14px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.8);
+  overflow-wrap: anywhere;
 }
 
 .zitat figcaption strong {

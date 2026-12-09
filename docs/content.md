@@ -125,9 +125,10 @@ Rules:
   `marke/` folder). Logos are shown on a white tile, 36 pixels high.
 - **Approval.** Only publish quotes, names, references and logos with the
   approval of the people and organizations named.
-- **Lengths.** Titles up to 120 characters, card titles up to 80, card texts up
-  to 400, section texts up to 3000 (`ablauf` and `kontakt` up to 1500), quotes
-  up to 600.
+- **Lengths.** Titles up to 120 characters, including the titles of
+  `hintergrund` cards, whose texts take up to 3000. Trust cards take titles up to
+  80 and texts up to 400. Other section texts take up to 3000 (`ablauf` and
+  `kontakt` up to 1500), quotes up to 600.
 
 The step graphic is part of the code. It takes the number of questions,
 categories and maturity levels from the questionnaire and shows the AI step only
