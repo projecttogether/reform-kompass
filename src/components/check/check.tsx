@@ -519,7 +519,8 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           <h2 style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", letterSpacing: "0.06em", marginBottom: "14px" }}>
             Gesamtergebnis
           </h2>
-          <div style={{ background: "rgba(160,135,255,0.15)", border: "1px solid rgba(160,135,255,0.35)", borderRadius: "4px", overflow: "hidden", marginBottom: "28px" }}>
+          {/* overflow: clip rounds the corners without becoming a scroll container, so the button below can stick. */}
+          <div style={{ background: "rgba(160,135,255,0.15)", border: "1px solid rgba(160,135,255,0.35)", borderRadius: "4px", overflow: "clip", marginBottom: "28px" }}>
             <div style={{ padding: "28px 32px 22px" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
                 <span style={{ fontSize: "44px", fontWeight: 800, color: gesamtFarbe.dot, lineHeight: 1 }}>{scoreResult.prozent}%</span>
@@ -534,9 +535,11 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
               <div style={{ height: "6px", background: "rgba(255,255,255,0.1)", borderRadius: "3px" }}>
                 <div style={{ height: "100%", width: `${scoreResult.prozent}%`, background: gesamtFarbe.dot, borderRadius: "3px" }} />
               </div>
-              {/* The advice is the core of the tool: offer it before the details, not only at the end. */}
+              {/* The advice is the core of the tool: offer it before the details, not only at the end.
+                  On a short screen the button sticks to the bottom edge until its place scrolls into view. */}
               {aiEnabled && (
-                <button onClick={zurBeratung} className="btn-primary" style={{ ...beratungKnopfStil, marginTop: "22px" }}>
+                <button onClick={zurBeratung} className="btn-primary"
+                  style={{ ...beratungKnopfStil, marginTop: "22px", position: "sticky", bottom: "12px", zIndex: 1, boxShadow: "0 4px 16px rgba(0,17,90,0.6)" }}>
                   {messages.length > 0 ? "Zurück zur Beratung" : "Beratung & Maßnahmenkatalog starten"}
                 </button>
               )}
