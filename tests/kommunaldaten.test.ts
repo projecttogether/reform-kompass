@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import kommunen from "../src/data/kommunen.json";
 import grunddaten from "../src/data/kommunen-grunddaten.json";
-import { anzeigeText, type Kommune } from "../src/lib/kommunen";
+import { anzeigeText, kurzAnzeige, nameAnzeige, type Kommune } from "../src/lib/kommunen";
 import { findeGrunddaten, formatiereKommunaldaten, GRUNDDATEN_STAND } from "../src/lib/kommunaldaten";
 import { GET } from "../src/app/api/kommunaldaten/route";
 
@@ -10,6 +10,18 @@ test("every selectable municipality has a unique display text and official base 
   const texte = (kommunen as Kommune[]).map(anzeigeText);
   assert.equal(new Set(texte).size, texte.length, "display texts must identify one municipality");
   for (const text of texte) assert.ok(findeGrunddaten(text), `no base data for ${text}`);
+});
+
+test("narrow headers show the municipality name without additions, district and state", () => {
+  assert.equal(kurzAnzeige("Neustadt an der Weinstraße, Stadt, Neustadt an der Weinstraße, kreisfreie Stadt (Rheinland-Pfalz)"), "Neustadt an der Weinstraße");
+  assert.equal(kurzAnzeige("Garmisch-Partenkirchen, M, Garmisch-Partenkirchen (Bayern)"), "Garmisch-Partenkirchen");
+  assert.equal(kurzAnzeige("Münster (Hessen), Darmstadt-Dieburg (Hessen)"), "Münster (Hessen)", "a bracketed part of the name stays");
+  assert.equal(kurzAnzeige("Neuenkirchen (Amt Landhagen), Vorpommern-Greifswald (Mecklenburg-Vorpommern)"), "Neuenkirchen (Amt Landhagen)");
+  assert.equal(kurzAnzeige("  Stadtverwaltung Musterhausen "), "Stadtverwaltung Musterhausen", "free text stays as entered");
+  assert.equal(kurzAnzeige("(Hessen)"), "(Hessen)", "never shortened to nothing");
+  for (const kommune of kommunen as Kommune[]) {
+    assert.equal(kurzAnzeige(anzeigeText(kommune)), nameAnzeige(kommune).split(", ")[0], anzeigeText(kommune));
+  }
 });
 
 test("same-named municipalities in one district are told apart by their association", () => {
