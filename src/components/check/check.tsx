@@ -18,7 +18,7 @@ import { einleitung, fortsetzbareAntwort, sichtbarerText } from "@/lib/beratung"
 import { useBeratung } from "./use-beratung";
 import { KatalogSidebar } from "./katalog-sidebar";
 import { exportiereErgebnis, exportiereVollbericht } from "./pdf-export";
-import { KommuneInput } from "./kommune-input";
+import { KommuneInput, kurzName } from "./kommune-input";
 import { ChatEingabe } from "./chat-eingabe";
 import { ladeSitzung, loescheSitzung, speichereSitzung } from "./sitzungsspeicher";
 import { useBewertungSpeicher } from "./use-bewertung-speicher";
@@ -154,9 +154,10 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Every step and every question starts at the top.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [aktuelleFrageIndex]);
+    window.scrollTo(0, 0);
+  }, [phase, aktuelleFrageIndex]);
 
   // Pre-warm jsPDF when ergebnis phase loads so the first export doesn't trigger a cold chunk fetch
   useEffect(() => {
@@ -241,6 +242,13 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
   ) : null;
 
   const kontoLink = konto.aktiv ? <KontoLink angemeldet={!!konto.mitglied} weiter={kommune.trim() ? MIT_SPEICHERN : "/check"} /> : null;
+  // Narrow screens show municipality and level as one short line below the logo (globals.css).
+  const kopfSchmal = (
+    <div className="kopf-schmal" title={kommune || undefined}>
+      {kommune.trim() && <><span className="kopf-schmal-kommune">{kurzName(kommune)}</span><span aria-hidden="true">·</span></>}
+      <span style={{ color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
+    </div>
+  );
   const speicherKnopf = (kompakt?: boolean) => (
     <SpeicherKnopf kontenAktiv={konto.aktiv} angemeldet={!!konto.mitglied} darfSpeichern={darfSpeichern}
       bewertungId={speicher.bewertungId} status={speicher.status} onSpeichern={speichern} kompakt={kompakt} />
@@ -400,14 +408,15 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
     return (
       <div style={{ minHeight: "100vh", background: "#00115a", display: "flex", flexDirection: "column", fontFamily: "var(--font-rubik), sans-serif" }}>
         {konfliktLeiste}
-        <div style={{ padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="check-kopf" style={{ padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <LogoLink />
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            {kommune && <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>{kommune}</span>}
-            <span style={{ fontSize: "12px", color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
-            <span style={{ fontSize: "13px", color: "#ffffff" }}>{aktuelleFrageIndex + 1} / {FRAGEN.length}</span>
+            {kommune && <span className="kopf-breit" style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>{kommune}</span>}
+            <span className="kopf-breit" style={{ fontSize: "12px", color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
+            <span style={{ fontSize: "13px", color: "#ffffff", whiteSpace: "nowrap" }}>{aktuelleFrageIndex + 1} / {FRAGEN.length}</span>
             {kontoLink}
           </div>
+          {kopfSchmal}
         </div>
         <div style={{ height: "2px", background: "rgba(255,255,255,0.1)" }}>
           <div style={{ height: "100%", width: `${fortschritt}%`, background: "#64d2b4", transition: "width 0.3s ease" }} />
@@ -446,12 +455,12 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
               <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
                 style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 24px" }} />
             )}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
               <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
                 <button
                   onClick={() => aktuelleFrageIndex === 0 ? goToPhase("kontext") : setAktuelleFrageIndex((i) => i - 1)}
                   className="btn-ghost"
-                  style={{ padding: "8px 16px", background: "none", border: "1px solid rgba(100,210,180,0.5)", borderRadius: "4px", color: "#64d2b4", fontSize: "13px", cursor: "pointer" }}
+                  style={{ padding: "8px 16px", background: "none", border: "1px solid rgba(100,210,180,0.5)", borderRadius: "4px", color: "#64d2b4", fontSize: "13px", cursor: "pointer", whiteSpace: "nowrap" }}
                 >
                   ← Zurück
                 </button>
@@ -467,7 +476,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
                 disabled={!beantwortet}
                 onClick={() => { if (istLetzte) weiterZuErgebnis(); else setAktuelleFrageIndex((i) => i + 1); }}
                 className="btn-primary"
-                style={{ padding: "10px 24px", background: beantwortet ? "#64d2b4" : "rgba(255,255,255,0.1)", color: beantwortet ? "#00115a" : "rgba(255,255,255,0.3)", border: "none", borderRadius: "4px", fontSize: "14px", fontWeight: 700, cursor: beantwortet ? "pointer" : "not-allowed" }}
+                style={{ padding: "10px 24px", background: beantwortet ? "#64d2b4" : "rgba(255,255,255,0.1)", color: beantwortet ? "#00115a" : "rgba(255,255,255,0.3)", border: "none", borderRadius: "4px", fontSize: "14px", fontWeight: 700, cursor: beantwortet ? "pointer" : "not-allowed", marginLeft: "auto" }}
               >
                 {istLetzte ? "Auswertung" : "Weiter"}
               </button>
@@ -483,13 +492,14 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
     return (
       <div style={{ minHeight: "100vh", background: "#00115a", fontFamily: "var(--font-rubik), sans-serif" }}>
         {konfliktLeiste}
-        <div style={{ padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="check-kopf" style={{ padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <LogoLink />
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            {kommune && <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>{kommune}</span>}
-            <span style={{ fontSize: "12px", color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
+            {kommune && <span className="kopf-breit" style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>{kommune}</span>}
+            <span className="kopf-breit" style={{ fontSize: "12px", color: "#64d2b4", fontWeight: 600 }}>{EBENEN[ebene].kurzLabel}</span>
             {kontoLink}
           </div>
+          {kopfSchmal}
         </div>
 
         <div style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
@@ -686,7 +696,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
   // ---- CHAT ----
   if (phase === "chat") {
     return (
-      <div style={{ height: "100vh", background: "#00115a", display: "flex", flexDirection: "column", fontFamily: "var(--font-rubik), sans-serif" }}>
+      <div className="chat-seite" style={{ background: "#00115a", display: "flex", flexDirection: "column", fontFamily: "var(--font-rubik), sans-serif" }}>
         {konfliktLeiste}
         {/* Header */}
         <div style={{ padding: "12px 32px 10px", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
@@ -958,6 +968,11 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           .prose-sm ul { margin: 5px 0 !important; padding-left: 18px !important; }
           .prose-sm li { margin-bottom: 3px !important; }
           .prose-sm strong { font-weight: 700 !important; }
+          /* Mobile browsers count their toolbars into 100vh; dvh keeps the input row visible. */
+          .chat-seite { height: 100vh; height: 100dvh; }
+          /* Long links and words wrap in the bubbles and the catalogue; the input may shrink so the send button stays visible. */
+          .chat-panel, .katalog-panel { overflow-wrap: anywhere; }
+          .chat-panel input, .chat-panel textarea { min-width: 0; }
           @media (max-width: 767px) {
             .mobile-tabs { display: block !important; position: sticky !important; top: 0 !important; z-index: 20 !important; }
             .katalog-panel { width: 100% !important; border-left: none !important; }

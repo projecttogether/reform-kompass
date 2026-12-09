@@ -109,7 +109,9 @@ Nothing may scroll sideways, AI may only appear with AI settings, and Tab must
 reach every link with a visible focus ring.
 
 For assessment or UI changes, check the affected flow on desktop and a narrow
-viewport:
+viewport. At 360 to 430 pixels nothing may scroll sideways, form fields need at
+least 16 px text (iOS Safari zooms into smaller ones), and every step and
+question opens at the top:
 
 1. Open `/check` with no keys. Enter a municipality, answer some questions, skip
    others, and inspect the score and completeness information.

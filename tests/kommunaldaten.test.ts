@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import kommunen from "../src/data/kommunen.json";
 import grunddaten from "../src/data/kommunen-grunddaten.json";
 import { anzeigeText, type Kommune } from "../src/lib/kommunen";
+import { kurzName } from "../src/components/check/kommune-input";
 import { findeGrunddaten, formatiereKommunaldaten, GRUNDDATEN_STAND } from "../src/lib/kommunaldaten";
 import { GET } from "../src/app/api/kommunaldaten/route";
 
@@ -10,6 +11,26 @@ test("every selectable municipality has a unique display text and official base 
   const texte = (kommunen as Kommune[]).map(anzeigeText);
   assert.equal(new Set(texte).size, texte.length, "display texts must identify one municipality");
   for (const text of texte) assert.ok(findeGrunddaten(text), `no base data for ${text}`);
+});
+
+test("narrow headers shorten catalogue municipalities and keep free text as typed", () => {
+  assert.equal(kurzName("Neustadt an der Weinstraße, Stadt, Neustadt an der Weinstraße, kreisfreie Stadt (Rheinland-Pfalz)"), "Neustadt an der Weinstraße");
+  assert.equal(kurzName("Münster (Hessen), Darmstadt-Dieburg (Hessen)"), "Münster (Hessen)", "a bracketed part of the name stays");
+  assert.equal(kurzName("Neuenkirchen (Amt Landhagen), Vorpommern-Greifswald (Mecklenburg-Vorpommern)"), "Neuenkirchen (Amt Landhagen)");
+  assert.equal(kurzName("Frankfurt (Oder)"), "Frankfurt (Oder)", "free text keeps its brackets");
+  assert.equal(kurzName("Stadt Musterhausen, Amt Nord"), "Stadt Musterhausen, Amt Nord", "free text keeps its commas");
+  assert.equal(kurzName("  Landkreis Harburg "), "Landkreis Harburg");
+  assert.equal(kurzName("Ebstorf,Klosterflecken, Uelzen (Niedersachsen)"), "Ebstorf", "a suffix after a comma without a space goes too");
+  assert.equal(kurzName("Garding, Stadt, Nordfriesland (Schleswig-Holstein)"), "Garding, Stadt", "same-named neighbours keep their suffix");
+  assert.equal(kurzName("Garding, Kirchspiel, Nordfriesland (Schleswig-Holstein)"), "Garding, Kirchspiel");
+  const proKreis = new Map<string, Set<string>>();
+  for (const kommune of kommunen as Kommune[]) {
+    const kurz = kurzName(anzeigeText(kommune));
+    assert.ok(kurz, anzeigeText(kommune));
+    const namen = proKreis.get(kommune.kreis) ?? new Set<string>();
+    assert.ok(!namen.has(kurz), `two municipalities in ${kommune.kreis} show as ${kurz}`);
+    proKreis.set(kommune.kreis, namen.add(kurz));
+  }
 });
 
 test("same-named municipalities in one district are told apart by their association", () => {
