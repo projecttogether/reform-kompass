@@ -1,13 +1,18 @@
+import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 import { z } from "zod";
 
-// The operator's content: advice texts, product name, and footer. It lives in one folder
-// outside the code, so one image serves any operator. Read at request time.
+// The operator's content: advice texts, product name, footer, privacy policy and terms.
+// It lives in one folder outside the code, so one image serves any operator. Read at request time.
 
 export const PROMPT_DATEI = "system-prompt.md";
 export const WISSEN_DATEI = "knowledge-base.md";
 export const BETREIBER_DATEI = "betreiber.json";
+/** Privacy policy, rendered at /datenschutz. Optional. */
+export const DATENSCHUTZ_DATEI = "datenschutz.md";
+/** Terms of use, rendered at /nutzungsbedingungen. Optional. */
+export const BEDINGUNGEN_DATEI = "nutzungsbedingungen.md";
 
 const link = z.strictObject({
   text: z.string().trim().min(1).max(120),
@@ -54,6 +59,33 @@ export function leseBetreiber(): Betreiber {
   return pruefeBetreiber() ?? STANDARD;
 }
 
+export type RechtstextDatei = typeof DATENSCHUTZ_DATEI | typeof BEDINGUNGEN_DATEI;
+const RECHTSTEXTE: RechtstextDatei[] = [DATENSCHUTZ_DATEI, BEDINGUNGEN_DATEI];
+
+/** The text of an optional legal page, or null when the file is missing or blank. */
+export function leseRechtstext(datei: RechtstextDatei): string | null {
+  const text = leseInhalt(datei);
+  return text.trim() ? text : null;
+}
+
+/** Which legal pages exist. Pages and links of missing texts are hidden. */
+export function rechtstexte(): { datenschutz: boolean; nutzungsbedingungen: boolean } {
+  return { datenschutz: leseRechtstext(DATENSCHUTZ_DATEI) !== null, nutzungsbedingungen: leseRechtstext(BEDINGUNGEN_DATEI) !== null };
+}
+
+/**
+ * Version of the legal texts a member consents to at sign-in: for each existing text its
+ * file name and the first 16 hex digits of the SHA-256 of the file, so any edit gives a new
+ * version and `sha256sum` reproduces it. Null when neither text exists.
+ */
+export function einwilligungsFassung(): string | null {
+  const teile = RECHTSTEXTE.flatMap((datei) => {
+    const text = leseRechtstext(datei);
+    return text === null ? [] : [`${datei}:${createHash("sha256").update(text, "utf-8").digest("hex").slice(0, 16)}`];
+  });
+  return teile.length > 0 ? teile.join(" ") : null;
+}
+
 /** Returns content files that are missing, empty, or invalid. */
 export function fehlendeInhalte(): string[] {
   const fehlend = [PROMPT_DATEI, WISSEN_DATEI].filter((datei) => !leseInhalt(datei).trim());
@@ -66,4 +98,7 @@ export function meldeInhalte() {
   const fehlend = fehlendeInhalte();
   if (fehlend.length === 0) console.info(`Inhalte: ${inhalteOrdner()} (${leseBetreiber().name}).`);
   else console.warn(`Inhalte unvollständig in ${inhalteOrdner()}: ${fehlend.join(", ")}`);
+  // The legal pages are optional; without them their pages answer 404 and their links are hidden.
+  const ohne = RECHTSTEXTE.filter((datei) => leseRechtstext(datei) === null);
+  if (ohne.length > 0) console.info(`Ohne ${ohne.join(" und ")}: Seite und Links dazu sind ausgeblendet.`);
 }

@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { AnfrageFehler, leseBegrenztesJson } from "../src/lib/anfrage";
 import { gleicheHerkunft } from "../src/lib/konto-http";
 import { clientIp, proxyIpHeaders } from "../src/lib/proxy";
-import { erstelleLimiter } from "../src/lib/limiter";
+import { erstelleLimiter, LIMITER_BEREINIGUNG_MS } from "../src/lib/limiter";
 import { kiLimiter, pruefeKiLimit, reserviereKiAnfrage, KI_LIMITS } from "../src/lib/ki-limit";
 import { setzeKontoDiensteFuerTests } from "../src/lib/konto-dienste";
 import { anmeldecodeMail, loeschcodeMail } from "../src/lib/mail";
@@ -78,6 +78,41 @@ test("capacity cannot evict active counters, and each entry expires in its own w
   now = 1000;
   assert.equal(limiter.zaehle("c", { max: 1, fensterMs: 1000 }), null);
   assert.equal(limiter.zaehle("b", { max: 1, fensterMs: 1000 }), 1);
+});
+
+test("expired counters are removed regularly, not only when the limiter is full", () => {
+  let now = 0;
+  const limiter = erstelleLimiter(() => now, 100);
+  assert.equal(limiter.zaehle("ip:a", { max: 1, fensterMs: 1000 }), null);
+  assert.equal(limiter.zaehle("ip:b", { max: 1, fensterMs: 10 * LIMITER_BEREINIGUNG_MS }), null);
+  now = LIMITER_BEREINIGUNG_MS - 1;
+  assert.notEqual(limiter.zaehle("ip:b", { max: 1, fensterMs: 1000 }), null);
+  assert.equal(limiter.groesse, 2, "no sweep within the first minute");
+  now = LIMITER_BEREINIGUNG_MS;
+  assert.notEqual(limiter.zaehle("ip:b", { max: 1, fensterMs: 1000 }), null, "an active counter survives the sweep");
+  assert.equal(limiter.groesse, 1, "the expired counter is gone although the limiter is far from full");
+  limiter.zuruecksetzen();
+});
+
+test("without requests, a timer removes expired counters within a minute", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let now = 0;
+  const limiter = erstelleLimiter(() => now, 100);
+  limiter.zaehle("ip:a", { max: 1, fensterMs: 1000 });
+  limiter.zaehle("ip:b", { max: 1, fensterMs: 90_000 });
+  now = LIMITER_BEREINIGUNG_MS;
+  t.mock.timers.tick(LIMITER_BEREINIGUNG_MS);
+  assert.equal(limiter.groesse, 1);
+  now = 2 * LIMITER_BEREINIGUNG_MS;
+  t.mock.timers.tick(LIMITER_BEREINIGUNG_MS);
+  assert.equal(limiter.groesse, 0);
+  // Once empty, the timer stops; the next counter starts it again.
+  now = 3 * LIMITER_BEREINIGUNG_MS;
+  limiter.zaehle("ip:c", { max: 1, fensterMs: 1000 });
+  now = 4 * LIMITER_BEREINIGUNG_MS;
+  t.mock.timers.tick(LIMITER_BEREINIGUNG_MS);
+  assert.equal(limiter.groesse, 0);
+  limiter.zuruecksetzen();
 });
 
 test("rotating untrusted headers cannot reset limits; the global cap covers trusted identities too", async (t) => {

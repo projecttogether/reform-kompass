@@ -27,7 +27,9 @@ explicitly changes them.
 | Catalogue validation, grouping, and Markdown export | `src/lib/massnahmenkatalog.ts` |
 | AI provider, model, effort, and availability | `src/lib/ai-config.ts` |
 | Provider calls, prompt caching, and token usage logging | `src/lib/ki-anbieter.ts` |
-| Operator content: folder, loading, product name, footer | `src/lib/inhalte.ts`, examples in `inhalte/` |
+| Operator content: folder, loading, product name, footer, privacy policy and terms, consent version | `src/lib/inhalte.ts`, examples in `inhalte/` |
+| Privacy notices, footer, legal pages | `src/components/datenschutz-hinweis.tsx`, `src/components/fusszeile.tsx`, `src/components/rechtstext.tsx` |
+| What the app stores where, for operators' privacy policies | `docs/privacy.md` |
 | Reply protocol sent to the model | `src/lib/beratung-protokoll.ts` |
 | Advice prompt composition | `src/lib/beratung-prompt.ts` |
 | Product name in the browser, logo | `src/components/marke.tsx`, `public/marke/` |
@@ -77,6 +79,11 @@ Follow the style of adjacent code; there is no configured formatter.
   30 days later unless the member signs in and restores it.
 - Do not hard-code an operator's name, contact, logo or advice texts. They come
   from the content folder at request time, so one image serves any operator.
+- The privacy notice appears before the first AI request and names the provider
+  only when AI is configured. Without `datenschutz.md` or `nutzungsbedingungen.md`
+  their pages answer 404 and their links are hidden. Sessions store no IP
+  address or user agent unless `KONTO_SITZUNG_IP_UA=1`. Update `docs/privacy.md`
+  when stored or transmitted data change.
 
 ## Changing AI content or deployment
 

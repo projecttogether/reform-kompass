@@ -26,6 +26,8 @@ user, and listens on `0.0.0.0:3000`.
 | `KI_MAX_PARALLEL` | Active provider requests per process; defaults to 8. Further requests wait up to 90 seconds for a free slot | No |
 | `KI_IP_MAX_REQUESTS` | AI requests per 15 minutes without login per client IP (or shared anonymous identity); defaults to 120. Raise it for [workshops](#workshops-and-load-test) | No |
 | `ADMIN_EMAILS` | Comma-separated addresses with access to `/admin` | No |
+| `KONTO_EINWILLIGUNG` | `1` makes every sign-in require consent to the privacy policy and terms in the content folder, stored per text version; see [consent at sign-in](privacy.md#consent-at-sign-in) | No |
+| `KONTO_SITZUNG_IP_UA` | `1` stores the IP address and user agent with each session, as Better Auth does by default. Unset, sessions store neither and the server clears earlier values at start | No |
 | `KOMPASS_INHALTE_DIR` | Folder with the operator's texts, product name and footer; defaults to `inhalte/`. See [operator content](content.md) | No |
 | `PORT` | Listening port | Container defaults to `3000` |
 | `HOSTNAME` | Listening interface for the standalone server | Container defaults to `0.0.0.0` |
@@ -162,10 +164,17 @@ docker run --rm --network none --entrypoint node verwaltungskompass:local -e '
     if (!fs.readFileSync(file, "utf8").trim()) throw new Error("Empty content file: " + file);
     console.log("Readable and nonempty: " + file);
   }
+  for (const name of ["datenschutz.md", "nutzungsbedingungen.md"]) {
+    const file = "/app/inhalte/" + name;
+    let text = "";
+    try { text = fs.readFileSync(file, "utf8"); } catch {}
+    console.log((text.trim() ? "Optional, present: " : "Optional, missing (page hidden): ") + file);
+  }
 '
 ```
 
-The command fails if either file is missing, unreadable, or empty. The
+The command fails if one of the three required files is missing, unreadable, or
+empty, and reports whether the optional privacy policy and terms are present. The
 [route integration tests](development.md#tests) separately verify that both
 Markdown files reach chat and catalogue provider requests. Run both checks after
 moving content files; the health endpoint alone does not cover content loading.
@@ -204,7 +213,10 @@ process, at start and every six hours. With several replicas each runs it; the
 removal is idempotent. Migrations at start assume one replica during deploys.
 
 Login sessions last 30 days and are stored in the database, so deployments and
-restarts keep members signed in. Admin rights additionally need a sign-in from
+restarts keep members signed in. They store no IP address or user agent unless
+`KONTO_SITZUNG_IP_UA=1`; nothing in the application uses them. With
+`KONTO_EINWILLIGUNG=1`, `/anmelden` asks for consent to the privacy policy and
+terms; put both texts in the content folder first, or nobody can sign in. Admin rights additionally need a sign-in from
 the last 24 hours; `/admin` asks older sessions for a new code. Rate-limit
 counters live in process memory and reset on restart.
 
@@ -257,6 +269,11 @@ catalogue. OpenAI requests set `store: false`, so responses are not kept for
 retrieval through the API. Application memory behavior does not describe the
 provider's retention policies.
 
+Before the first AI request, the start page and the first step of `/check`
+say that progress stays in the browser tab and what AI features send to which
+provider. [Data storage and privacy](privacy.md) lists every place data is
+stored, with retention, as input for the operator's privacy policy.
+
 Signed-in members' assessments, profiles, accounts, and sessions are stored in
 PostgreSQL. Signing out clears the state of the tab that signs out; other open
 tabs keep their state but stop saving. See
@@ -285,6 +302,8 @@ commit or image.
 | Many people in one room get "nicht verfügbar" | AI requests answer 429: see [workshops and load test](#workshops-and-load-test) |
 | Proxy reports no available server | Container logs, listening port, and image health status |
 | No sign-in link appears | Server log line `Konten deaktiviert. Fehlende Einstellungen: …` |
+| `/anmelden` says sign-in is not possible | `KONTO_EINWILLIGUNG=1` without `datenschutz.md` or `nutzungsbedingungen.md`; see the start log |
+| `/datenschutz` or `/nutzungsbedingungen` answers 404, links missing | The file is missing or blank in the content folder; the start log names it |
 | Account pages fail after deploy | Server log for `Datenbankmigration fehlgeschlagen`, database reachability from the container |
 | Sign-in codes do not arrive | Server log for MailerSend errors, MailerSend activity, spam folder; each address gets 5 codes per 10 minutes and 20 per day |
 | Saving shows "Speicherplatz voll" | The account reached 200 assessments or 20 MiB of stored states; the member deletes older assessments |
@@ -452,9 +471,10 @@ December 2026: 27 of 40 users finished without errors in 138 s.
 
 ## Before promoting a hosted deployment
 
-Publish operator-reviewed German privacy and imprint information, describe
-provider recipients and storage, and warn users against entering confidential
-case data. Confirm processor, deletion and backup-retention responsibilities.
+Publish operator-reviewed German privacy and imprint information in the
+[content folder](content.md#privacy-policy-and-terms), describe provider
+recipients and storage ([data storage and privacy](privacy.md)), and warn users
+against entering confidential case data. Confirm processor, deletion and backup-retention responsibilities.
 Source visibility alone does not satisfy these service obligations. Record
 incident and credential-rotation evidence privately; do not copy secrets or
 internal operational records into public documentation.

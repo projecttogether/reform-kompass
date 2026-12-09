@@ -15,6 +15,8 @@ type Env = Record<string, string | undefined>;
 const wert = (env: Env, name: string) => env[name]?.trim() || "";
 
 const SCHLUESSEL: Record<KiAnbieter, string> = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", mistral: "MISTRAL_API_KEY" };
+/** Company names shown in privacy notices. */
+export const ANBIETER_NAMEN: Record<KiAnbieter, string> = { anthropic: "Anthropic", openai: "OpenAI", mistral: "Mistral AI" };
 const KI_VARIABLEN = ["AI_PROVIDER", "AI_MODEL", "AI_EFFORT", ...Object.values(SCHLUESSEL)];
 
 /** AI_PROVIDER wins; without it the first provider whose key is set: Anthropic, OpenAI, Mistral. */
@@ -53,6 +55,8 @@ export function meldeKiEinstellungen(env: Env = process.env) {
 }
 
 // Read on the server at request time so settings take effect after a restart without a rebuild.
-export function getAiCapabilities() {
-  return { advice: leseKiEinstellungen() !== null };
+// `anbieter` is the provider's company name for privacy notices, or null without AI.
+export function getAiCapabilities(env: Env = process.env): { advice: boolean; anbieter: string | null } {
+  const ki = leseKiEinstellungen(env);
+  return { advice: ki !== null, anbieter: ki ? ANBIETER_NAMEN[ki.anbieter] : null };
 }

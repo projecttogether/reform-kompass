@@ -1,5 +1,5 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { and, eq, isNotNull, lte, or } from "drizzle-orm";
 import type { Datenbank } from "./db";
 import { mitglied, session, user, verification } from "./db/schema";
 import { loeschcodeMail, type MailVersand } from "./mail";
@@ -147,6 +147,14 @@ export function erstelleKontoVerwaltung(options: { db: Datenbank; mail: MailVers
      * assessments cascade. Returns false if it is no longer marked.
      */
     loescheEndgueltig: (userId: string) => loescheWennVorgemerkt(userId),
+
+    /** Clears IP addresses and user agents that sessions stored earlier. Returns the number of sessions changed. */
+    async entferneSitzungsGeraetedaten(): Promise<number> {
+      const geaendert = await db.update(session).set({ ipAddress: null, userAgent: null })
+        .where(or(isNotNull(session.ipAddress), isNotNull(session.userAgent)))
+        .returning({ id: session.id });
+      return geaendert.length;
+    },
 
     /** Removes accounts whose restore window has passed. Returns the number removed. */
     async bereinige(): Promise<number> {

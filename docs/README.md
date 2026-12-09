@@ -7,7 +7,8 @@ These guides describe the current implementation.
 | --- | --- |
 | [Contributing](CONTRIBUTING.md) | Propose changes and run the required checks |
 | [Security](SECURITY.md) | Report vulnerabilities privately and understand supported versions |
-| [Operator content](content.md) | Use your own texts, name, footer and logos |
+| [Operator content](content.md) | Use your own texts, name, footer, privacy policy, terms and logos |
+| [Data storage and privacy](privacy.md) | See which data the app stores where and for how long, as input for a privacy policy |
 | [Deployment](deployment.md) | Build or pull the container, configure and operate it |
 | [Development](development.md) | Install dependencies, run checks, and exercise the UI |
 | [Architecture](architecture.md) | Understand module responsibilities, scoring, and state ownership |

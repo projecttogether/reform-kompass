@@ -23,6 +23,7 @@ import { ladeSitzung, loescheSitzung, speichereSitzung } from "./sitzungsspeiche
 import { useBewertungSpeicher } from "./use-bewertung-speicher";
 import { SpeicherKnopf } from "./speicher-knopf";
 import { KontoLink } from "@/components/konto/seitenkopf";
+import { DatenschutzHinweis, type DatenschutzAngaben } from "@/components/datenschutz-hinweis";
 import { LogoLink, useProduktname } from "@/components/marke";
 import type { BewertungStand } from "@/lib/bewertung";
 import { kontoBrowser } from "@/lib/konto-browser";
@@ -61,7 +62,8 @@ const subscribeMount = () => () => {};
 const browserSnapshot = () => true;
 const serverSnapshot = () => false;
 
-type CheckProps = { aiEnabled: boolean; konto: KontoStart };
+/** `datenschutz`: what the privacy notice says, shown before the first AI request. */
+type CheckProps = { aiEnabled: boolean; konto: KontoStart; datenschutz: DatenschutzAngaben };
 
 export default function Check(props: CheckProps) {
   const browser = useSyncExternalStore(subscribeMount, browserSnapshot, serverSnapshot);
@@ -70,7 +72,7 @@ export default function Check(props: CheckProps) {
   return <CheckInhalt key={browser ? "tab" : "server"} {...props} browser={browser} />;
 }
 
-function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: boolean }) {
+function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { browser: boolean }) {
   const produktname = useProduktname();
   const [start] = useState(() => {
     let sitzung = browser ? (konto.bewertung
@@ -366,6 +368,9 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
                 Hinweis: Die folgenden Fragen zur Bestimmung des Modernisierungsgrades sind bewusst allgemein gehalten, um möglichst viele Verwaltungsbereiche abzudecken. Manche Fragen zielen auf Themen ab, die Sie in Ihrer aktuellen Position möglicherweise nicht direkt beeinflussen können.
               </p>
             </div>
+            {/* The first AI request follows the questions, so this is shown before anything reaches the provider. */}
+            <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
+              style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
             <button
               disabled={!bereit}
               onClick={starteFragebogen}
@@ -881,6 +886,8 @@ function CheckInhalt({ aiEnabled, konto, browser }: CheckProps & { browser: bool
                   →
                 </button>
               </div>
+              <DatenschutzHinweis variante="chat" {...datenschutz}
+                style={{ maxWidth: "580px", margin: "8px auto 0", fontSize: "11px", lineHeight: 1.5, color: "rgba(255,255,255,0.55)", textAlign: "center" }} />
             </div>
           </div>
 

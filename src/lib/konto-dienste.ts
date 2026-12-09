@@ -12,6 +12,10 @@ export const ADMIN_SITZUNG_STUNDEN = 24;
 export interface KontoDienste {
   baseURL: string;
   adminEmails: Set<string>;
+  /** Signing in needs consent to the current legal texts (KONTO_EINWILLIGUNG). */
+  einwilligung: boolean;
+  /** Sessions store IP address and user agent (KONTO_SITZUNG_IP_UA). */
+  sitzungIpUa: boolean;
   jetzt: () => Date;
   db: Datenbank;
   auth: Auth;
@@ -33,18 +37,22 @@ export interface Mitglied {
 
 export function erstelleKontoDienste(options: {
   db: Datenbank;
-  einstellungen: Pick<KontoEinstellungen, "secret" | "baseURL" | "adminEmails">;
+  einstellungen: Pick<KontoEinstellungen, "secret" | "baseURL" | "adminEmails"> & Partial<Pick<KontoEinstellungen, "einwilligung" | "sitzungIpUa">>;
   mail: MailVersand;
   jetzt?: () => Date;
   rateLimit?: boolean;
 }): KontoDienste {
   const { db, einstellungen, mail, jetzt } = options;
+  const einwilligung = einstellungen.einwilligung ?? false;
+  const sitzungIpUa = einstellungen.sitzungIpUa ?? false;
   return {
     baseURL: einstellungen.baseURL,
     adminEmails: einstellungen.adminEmails,
+    einwilligung,
+    sitzungIpUa,
     jetzt: jetzt ?? (() => new Date()),
     db,
-    auth: erstelleAuth({ db, secret: einstellungen.secret, baseURL: einstellungen.baseURL, mail, rateLimit: options.rateLimit, jetzt }),
+    auth: erstelleAuth({ db, secret: einstellungen.secret, baseURL: einstellungen.baseURL, mail, rateLimit: options.rateLimit, jetzt, einwilligung, sitzungIpUa }),
     konten: erstelleKontoVerwaltung({ db, mail, secret: einstellungen.secret, baseURL: einstellungen.baseURL, jetzt }),
     bewertungen: erstelleBewertungen({ db, jetzt }),
     admin: erstelleAdmin({ db, jetzt }),
@@ -62,7 +70,7 @@ export function getKontoDienste(): KontoDienste | null {
   if (speicher.__kompassKontoTest !== undefined) return speicher.__kompassKontoTest;
   const e = leseKontoEinstellungen();
   if (!e) return null;
-  const schluessel = JSON.stringify([e.datenbankUrl, e.secret, e.baseURL, e.mail, e.absender, [...e.adminEmails]]);
+  const schluessel = JSON.stringify([e.datenbankUrl, e.secret, e.baseURL, e.mail, e.absender, [...e.adminEmails], e.einwilligung, e.sitzungIpUa]);
   if (speicher.__kompassKonto?.schluessel === schluessel) return speicher.__kompassKonto.dienste;
   const mail = e.mail.art === "mailersend" ? mailerSend({ apiKey: e.mail.apiKey, absender: e.absender }) : konsolenMail();
   const dienste = erstelleKontoDienste({ db: verbindeDatenbank(e.datenbankUrl), einstellungen: e, mail });

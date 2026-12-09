@@ -43,6 +43,7 @@ cp .env.local.example .env.local
 | `AI_PROVIDER`, `AI_EFFORT` | Optional provider choice (`anthropic`, `openai` or `mistral`) and effort level; see [deployment](docs/deployment.md#ai-provider-and-model) |
 | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `MAILERSEND_API_KEY`, `MAIL_FROM` | Member accounts; see [deployment](docs/deployment.md#member-accounts) |
 | `KOMPASS_INHALTE_DIR` | Another folder with your own content; see [operator content](docs/content.md) |
+| `KONTO_EINWILLIGUNG`, `KONTO_SITZUNG_IP_UA` | Consent at sign-in, and storing IP address and user agent with sessions (off by default); see [data storage and privacy](docs/privacy.md) |
 
 All variables are optional and server-side. Next.js loads `.env.local`.
 AI features stay off until a provider key and `AI_MODEL` are set. Provider requests use your
@@ -56,6 +57,7 @@ MailerSend, see [development](docs/development.md#member-accounts-locally).
 | `/` | Introduction to the modernization check |
 | `/check` | Municipal context, questionnaire, results, advice, and catalogue export |
 | `/anmelden` | Sign-in with a six-digit code sent by email (accounts only) |
+| `/datenschutz`, `/nutzungsbedingungen` | Privacy policy and terms from the content folder; 404 when the file is missing |
 | `/konto` | Member area: saved assessments, comparison, profile, account deletion |
 | `/admin` | Admin area for addresses listed in `ADMIN_EMAILS` |
 | `/-/healthz` | Uncached process health response, with no provider calls |
@@ -70,8 +72,9 @@ The browser keeps the municipal context, answers, conversation, and catalogue
 in `sessionStorage` for the current tab, so a reload restores them and closing
 the tab discards them. Signed-in members' assessments are also saved to the
 database and update automatically. AI features send relevant inputs to
-the configured AI provider. The [deployment guide](docs/deployment.md) describes data flow and
-storage.
+the configured AI provider; the start page and `/check` say so before the first
+AI request. [Data storage and privacy](docs/privacy.md) lists what is stored
+where and for how long.
 
 ## Development and checks
 
@@ -109,6 +112,7 @@ covers settings, health checks, and session behavior during updates.
 
 - [Documentation index](docs/README.md)
 - [Operator content](docs/content.md)
+- [Data storage and privacy](docs/privacy.md)
 - [Development workflow](docs/development.md)
 - [Architecture and domain rules](docs/architecture.md)
 - [HTTP API](docs/api.md)

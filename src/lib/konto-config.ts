@@ -10,6 +10,10 @@ export interface KontoEinstellungen {
   mail: { art: "mailersend"; apiKey: string } | { art: "konsole" };
   absender: { email: string; name: string };
   adminEmails: Set<string>;
+  /** KONTO_EINWILLIGUNG=1: signing in needs consent to the privacy policy and terms. */
+  einwilligung: boolean;
+  /** KONTO_SITZUNG_IP_UA=1: sessions store the IP address and user agent. Off by default. */
+  sitzungIpUa: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -47,6 +51,8 @@ export function leseKontoEinstellungen(env: Env = process.env): KontoEinstellung
     mail: apiKey ? { art: "mailersend", apiKey } : { art: "konsole" },
     absender: { email: wert(env, "MAIL_FROM") || "no-reply@example.org", name: wert(env, "MAIL_FROM_NAME") || leseBetreiber().name },
     adminEmails: new Set(wert(env, "ADMIN_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)),
+    einwilligung: wert(env, "KONTO_EINWILLIGUNG") === "1",
+    sitzungIpUa: wert(env, "KONTO_SITZUNG_IP_UA") === "1",
   };
 }
 

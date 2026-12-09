@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { getAiCapabilities } from "@/lib/ai-config";
-import { leseBetreiber } from "@/lib/inhalte";
+import { rechtstexte } from "@/lib/inhalte";
 import { seitenKonto } from "@/lib/konto-seite";
 import { KontoLink } from "@/components/konto/seitenkopf";
 import { Logo } from "@/components/marke";
+import { Fusszeile } from "@/components/fusszeile";
+import { DatenschutzHinweis } from "@/components/datenschutz-hinweis";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { advice } = getAiCapabilities();
+  const { advice, anbieter } = getAiCapabilities();
   const { dienste, mitglied } = await seitenKonto();
-  const { fusszeile } = leseBetreiber();
   return (
     <div style={{
       minHeight: "100vh",
@@ -105,33 +106,12 @@ export default async function HomePage() {
           <p style={{ marginTop: "14px", fontSize: "13px", color: "#ffffff" }}>
             Kostenlos, ohne Anmeldung.
           </p>
+          <DatenschutzHinweis variante="kurz" kiAnbieter={anbieter} konten={!!dienste} datenschutzSeite={rechtstexte().datenschutz}
+            style={{ marginTop: "8px", maxWidth: "520px", fontSize: "12px", lineHeight: 1.6, color: "rgba(255,255,255,0.75)" }} />
         </div>
       </main>
 
-      {/* Footer */}
-      {fusszeile.length > 0 && (
-        <footer style={{
-          padding: "32px",
-          borderTop: "1px solid rgba(255,255,255,0.1)",
-          textAlign: "center",
-        }}>
-          {fusszeile.map(({ text, link }, i) => (
-            <p key={i} style={{ fontSize: "13px", color: "#ffffff", margin: i === 0 ? 0 : "8px 0 0" }}>
-              {text}
-              {link && " "}
-              {link && (
-                <a
-                  href={link.url}
-                  {...(link.url.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  style={{ color: "#64d2b4", textDecoration: "none" }}
-                >
-                  {link.text}
-                </a>
-              )}
-            </p>
-          ))}
-        </footer>
-      )}
+      <Fusszeile />
     </div>
   );
 }

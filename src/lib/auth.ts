@@ -4,7 +4,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { Datenbank } from "./db";
-import { user, session, account, verification } from "./db/schema";
+import { user, session, account, verification, einwilligung } from "./db/schema";
+import { einwilligungsFassung } from "./inhalte";
 import { anmeldecodeMail, type MailVersand } from "./mail";
 import { erstelleLimiter } from "./limiter";
 
@@ -18,7 +19,28 @@ export const CODE_MINUTEN = 10;
 const CODES_PRO_ADRESSE = { max: 5, fensterMs: 10 * 60_000 };
 const CODES_PRO_TAG = { max: 20, fensterMs: 24 * 60 * 60_000 };
 
-export function erstelleAuth(options: { db: Datenbank; secret: string; baseURL: string; mail: MailVersand; rateLimit?: boolean; jetzt?: () => Date }) {
+/** The legal texts the sign-in page showed must still be the current ones. Throws otherwise. */
+function pruefeEinwilligung(body: Record<string, unknown> | undefined) {
+  const fassung = einwilligungsFassung();
+  // Nobody can consent to texts that do not exist, so nobody can sign in.
+  if (!fassung) throw new APIError("SERVICE_UNAVAILABLE", { message: "Die Anmeldung ist derzeit nicht möglich.", code: "EINWILLIGUNG_OHNE_TEXTE" });
+  const erhalten = body?.einwilligung;
+  if (erhalten === fassung) return fassung;
+  if (typeof erhalten === "string" && erhalten) {
+    throw new APIError("CONFLICT", { message: "Die Datenschutzhinweise oder Nutzungsbedingungen wurden geändert. Bitte laden Sie die Seite neu und stimmen Sie erneut zu.", code: "EINWILLIGUNG_VERALTET" });
+  }
+  throw new APIError("BAD_REQUEST", { message: "Bitte stimmen Sie den Datenschutzhinweisen und Nutzungsbedingungen zu.", code: "EINWILLIGUNG_FEHLT" });
+}
+
+/**
+ * `einwilligung`: every sign-in needs consent to the current privacy policy and terms; it is
+ * stored per member and text version. `sitzungIpUa`: sessions keep IP address and user agent,
+ * which they otherwise do not store.
+ */
+export function erstelleAuth(options: {
+  db: Datenbank; secret: string; baseURL: string; mail: MailVersand; rateLimit?: boolean; jetzt?: () => Date;
+  einwilligung?: boolean; sitzungIpUa?: boolean;
+}) {
   const uhr = () => (options.jetzt ? options.jetzt().getTime() : Date.now());
   const proAdresse = erstelleLimiter(uhr);
   // A full limiter refuses new addresses, so the day-long counter gets more room.
@@ -42,14 +64,33 @@ export function erstelleAuth(options: { db: Datenbank; secret: string; baseURL: 
         "/sign-in/email-otp": { window: 10 * 60, max: 60 },
       },
     },
+    // The client IP is still read for rate limits; only storing it with sessions is optional.
     advanced: { ipAddress: { ipAddressHeaders: proxyIpHeaders() } },
+    databaseHooks: {
+      session: {
+        create: {
+          async before(sitzung, ctx) {
+            if (options.einwilligung) {
+              // Also checked here, so no session can start without stored consent.
+              const fassung = pruefeEinwilligung(ctx?.body);
+              await options.db.insert(einwilligung).values({ userId: sitzung.userId, fassung, erteiltAm: new Date(uhr()) }).onConflictDoNothing();
+            }
+            if (!options.sitzungIpUa) return { data: { ipAddress: null, userAgent: null } };
+          },
+        },
+      },
+    },
     hooks: {
-      // Runs before Better Auth stores a new code, so a refused request never
-      // replaces the code a person already received.
+      // Runs before Better Auth stores a new code or checks one, so a refused request
+      // never replaces or uses up the code a person already received.
       before: createAuthMiddleware(async (ctx) => {
+        const codeAnfrage = ctx.path === "/email-otp/send-verification-otp" && ctx.body?.type === "sign-in";
+        if (options.einwilligung && ctx.path === "/sign-in/email-otp") pruefeEinwilligung(ctx.body);
+        // Without legal texts no code could be used, so none is sent.
+        if (options.einwilligung && codeAnfrage && !einwilligungsFassung()) pruefeEinwilligung(undefined);
         // Only sign-in codes are emailed and can sign anyone in. Other code types must not
         // use up an address's quota, or anyone could silently lock that address out.
-        if (ctx.path !== "/email-otp/send-verification-otp" || ctx.body?.type !== "sign-in") return;
+        if (!codeAnfrage) return;
         const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
         if (!email) return;
         if (proAdresse.zaehle(email, CODES_PRO_ADRESSE) !== null) {

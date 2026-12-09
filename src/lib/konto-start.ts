@@ -1,6 +1,7 @@
-import { fehlendeKontoEinstellungen, leseKontoEinstellungen } from "./konto-config";
+import { fehlendeKontoEinstellungen, leseKontoEinstellungen, type KontoEinstellungen } from "./konto-config";
 import { getKontoDienste } from "./konto-dienste";
 import { migriereDatenbank, verbindeDatenbank } from "./db";
+import { einwilligungsFassung } from "./inhalte";
 
 const BEREINIGUNG_MS = 6 * 60 * 60 * 1000;
 // Next.js serves no request until instrumentation finishes, so a slow or unreachable
@@ -22,6 +23,16 @@ async function migriere(datenbankUrl: string): Promise<boolean> {
   }
 }
 
+/** Without KONTO_SITZUNG_IP_UA, sessions from before (or from when it was set) lose these fields once at start. */
+async function entferneGeraetedaten() {
+  try {
+    const anzahl = await getKontoDienste()?.konten.entferneSitzungsGeraetedaten();
+    if (anzahl) console.info(`IP-Adresse und Browserkennung aus ${anzahl} Sitzung(en) entfernt.`);
+  } catch (error) {
+    console.error("Sitzungsdaten nicht bereinigt:", error);
+  }
+}
+
 function planeBereinigung() {
   const bereinige = async () => {
     try {
@@ -35,6 +46,14 @@ function planeBereinigung() {
   setInterval(bereinige, BEREINIGUNG_MS).unref();
 }
 
+/** Logs whether sign-in asks for consent, and to which text version. */
+export function meldeEinwilligung(einstellungen: Pick<KontoEinstellungen, "einwilligung">) {
+  if (!einstellungen.einwilligung) return;
+  const fassung = einwilligungsFassung();
+  if (fassung) console.info(`Anmeldung mit Einwilligung, Fassung ${fassung}.`);
+  else console.warn("KONTO_EINWILLIGUNG ist gesetzt, aber datenschutz.md und nutzungsbedingungen.md fehlen: Anmeldungen werden abgelehnt.");
+}
+
 export async function starteKontoDienste() {
   const einstellungen = leseKontoEinstellungen();
   if (!einstellungen) {
@@ -43,10 +62,12 @@ export async function starteKontoDienste() {
     if (!fehlend.includes("DATABASE_URL")) console.warn(`Konten deaktiviert. Fehlende Einstellungen: ${fehlend.join(", ")}`);
     return;
   }
+  meldeEinwilligung(einstellungen);
   // Retries in the background until the database is reachable, then schedules cleanup.
   const migration = (async () => {
     for (let versuch = 0; ; versuch++) {
       if (await migriere(einstellungen.datenbankUrl)) {
+        if (!einstellungen.sitzungIpUa) void entferneGeraetedaten();
         planeBereinigung();
         return;
       }
