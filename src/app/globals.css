@@ -87,6 +87,19 @@
   .kopf-schmal-kommune { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 
+/* /check results: narrow and short screens (phones in either orientation) show the advice button in a
+   bar fixed to the bottom edge, so it is visible without scrolling and covers nothing. */
+.beratung-leiste { display: none; }
+@media (max-width: 767px), (max-height: 500px) {
+  .beratung-im-ergebnis { display: none !important; }
+  .beratung-leiste {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #00115a; border-top: 1px solid rgba(255,255,255,0.15);
+  }
+  .mit-beratung-leiste { padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important; }
+}
+
 /* Privacy policy and terms from the operator's content folder (/datenschutz, /nutzungsbedingungen) */
 .rechtstext { font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }
 @media (max-width: 640px) { .rechtstext { hyphens: auto; } }

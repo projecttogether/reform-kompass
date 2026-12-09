@@ -489,6 +489,14 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
 
   // ---- ERGEBNIS ----
   if (phase === "ergebnis" && scoreResult) {
+    const zurBeratung = () => {
+      goToPhase("chat");
+      beratung.start();
+      if (messages.length > 0 && !katalog && !katalogLoading) {
+        void beratung.refreshKatalog(); // returning to chat without katalog
+      }
+    };
+    const beratungKnopfStil: React.CSSProperties = { padding: "12px 22px", background: "#64d2b4", color: "#00115a", border: "none", borderRadius: "4px", fontSize: "14px", fontWeight: 700, cursor: "pointer", flexShrink: 0 };
     return (
       <div style={{ minHeight: "100vh", background: "#00115a", fontFamily: "var(--font-rubik), sans-serif" }}>
         {konfliktLeiste}
@@ -502,7 +510,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
           {kopfSchmal}
         </div>
 
-        <div style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
+        <div className={aiEnabled ? "mit-beratung-leiste" : undefined} style={{ maxWidth: "660px", margin: "0 auto", padding: "40px 24px" }}>
           {hinweisWiederholen && (
             <DatenschutzHinweis variante="ausfuehrlich" {...datenschutz}
               style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", lineHeight: 1.65, margin: "0 0 28px" }} />
@@ -526,6 +534,13 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
               <div style={{ height: "6px", background: "rgba(255,255,255,0.1)", borderRadius: "3px" }}>
                 <div style={{ height: "100%", width: `${scoreResult.prozent}%`, background: gesamtFarbe.dot, borderRadius: "3px" }} />
               </div>
+              {/* The advice is the core of the tool: offer it before the details, not only at the end.
+                  Narrow and short screens show it in the bar fixed to the bottom edge instead (globals.css). */}
+              {aiEnabled && (
+                <button onClick={zurBeratung} className="btn-primary beratung-im-ergebnis" style={{ ...beratungKnopfStil, marginTop: "22px" }}>
+                  {messages.length > 0 ? "Zurück zur Beratung" : "Beratung & Maßnahmenkatalog starten"}
+                </button>
+              )}
             </div>
             <button
               onClick={() => setGesamtOffen(o => !o)}
@@ -669,17 +684,7 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
               <div style={{ fontSize: "15px", fontWeight: 700, color: "#ffffff", marginBottom: "6px" }}>Jetzt beraten lassen & Maßnahmenkatalog erstellen</div>
               <div style={{ fontSize: "13px", color: "#ffffff", lineHeight: 1.55 }}>Im Sparring mit der KI-Beratung erarbeiten Sie einen konkreten Maßnahmenkatalog — was Sie selbst anstoßen können, was andere braucht und wie Sie beides voranbringen.</div>
             </div>
-            <button
-              onClick={() => {
-                goToPhase("chat");
-                beratung.start();
-                if (messages.length > 0 && !katalog && !katalogLoading) {
-                  void beratung.refreshKatalog(); // returning to chat without katalog
-                }
-              }}
-              className="btn-primary"
-              style={{ padding: "12px 22px", background: "#64d2b4", color: "#00115a", border: "none", borderRadius: "4px", fontSize: "14px", fontWeight: 700, cursor: "pointer", flexShrink: 0 }}
-            >
+            <button onClick={zurBeratung} className="btn-primary" style={beratungKnopfStil}>
               {messages.length > 0 ? "Zurück zur Beratung" : "Zur Beratung"}
             </button>
           </div>
@@ -689,6 +694,13 @@ function CheckInhalt({ aiEnabled, konto, datenschutz, browser }: CheckProps & { 
             </p>
           )}
         </div>
+        {aiEnabled && (
+          <div className="beratung-leiste">
+            <button onClick={zurBeratung} className="btn-primary" style={{ ...beratungKnopfStil, width: "100%" }}>
+              {messages.length > 0 ? "Zurück zur Beratung" : "Beratung & Maßnahmenkatalog starten"}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
