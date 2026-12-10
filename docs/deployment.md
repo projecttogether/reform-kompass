@@ -292,8 +292,9 @@ in the container log, an error about an invalid AI reply can quote a short part
 of it, such as an unknown category name.
 Before sending, `src/lib/sentry-config.ts` removes SQL that Drizzle appends to
 query errors and replaces e-mail addresses with `[E-Mail]`. Of a `console.error`
-call only the text arguments go along. AI requests cancelled by the visitor are
-not reported.
+call only the text arguments go along; a call without an error object appears
+as an error titled `console.error: <text>`. AI requests cancelled by the visitor
+are not reported.
 
 Choose the Sentry region where the data may be stored, and name the error
 reporting service as a recipient in the privacy information (see
