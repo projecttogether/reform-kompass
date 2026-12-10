@@ -19,7 +19,7 @@ job queue; a timer in the server process removes expired accounts.
 | [ki-anfrage.ts](../src/lib/ki-anfrage.ts) | Fixed order of every advice request (settings, budget, body, provider slot, provider call, response), slot release on every path, advice prompt first |
 | [ki-anbieter.ts](../src/lib/ki-anbieter.ts) | Anthropic, OpenAI and Mistral calls, prompt caching of the shared advice prompt, token usage log |
 | [inhalte.ts](../src/lib/inhalte.ts) | Operator content: folder, prompt files, product name and footer, privacy policy and terms with their consent version, start log |
-| [fusszeile.tsx](../src/components/fusszeile.tsx), [rechtstext.tsx](../src/components/rechtstext.tsx) | Footer with operator lines and legal links; sanitized rendering of `/datenschutz` and `/nutzungsbedingungen` |
+| [fusszeile.tsx](../src/components/fusszeile.tsx), [rechtstext.tsx](../src/components/rechtstext.tsx) | Footer with operator lines, operator links and legal links; sanitized rendering of `/datenschutz` and `/nutzungsbedingungen` |
 | [datenschutz-hinweis.tsx](../src/components/datenschutz-hinweis.tsx) | Privacy notice on the start page, in `/check` before the first AI request, and under the chat input |
 | [startseite.ts](../src/lib/startseite.ts) | Home page sections from `startseite.json`: validation, AI variants, hidden sections, step graphic, start log |
 | [beratung-prompt.ts](../src/lib/beratung-prompt.ts) | Advice prompt: operator instructions, reply protocol, operator reference material |
