@@ -168,10 +168,11 @@ The files are read on each request, as the `node` user (UID 1000). Set
 `KOMPASS_INHALTE_DIR` to read another folder than `inhalte/` in the working
 directory.
 
-Build your own image on top of the published one. Pin a version you tested:
+Build your own image on top of the published one. Pin a
+[release](deployment.md#releases) you tested:
 
 ```dockerfile
-FROM ghcr.io/projecttogether/verwaltungskompass:main@sha256:<digest>
+FROM ghcr.io/projecttogether/verwaltungskompass:X.Y.Z@sha256:<digest>
 COPY --chown=node:node inhalte/ ./inhalte/
 COPY --chown=node:node marke/ ./public/marke/
 ```

@@ -148,7 +148,10 @@ are not runtime inputs.
 
 Every push to `main` that passes the checks also publishes the image as
 `ghcr.io/projecttogether/verwaltungskompass`, with the tags `main` and
-`sha-<commit>`. Pin the digest you tested in deployments.
+`sha-<commit>`. Each [release](#releases) `vX.Y.Z` adds the tag `X.Y.Z` to its
+commit's image. Pin the digest you tested in deployments: a release, for
+example `…/verwaltungskompass:1.2.3@sha256:<digest>`, for production; `main`
+suits test deployments.
 
 If packaging a standalone server outside Docker, include those static assets
 and `inhalte/` with the same relative paths. The reader returns an empty string
@@ -182,6 +185,24 @@ empty, and reports whether the optional privacy policy and terms are present. Th
 [route integration tests](development.md#tests) separately verify that both
 Markdown files reach chat and catalogue provider requests. Run both checks after
 moving content files; the health endpoint alone does not cover content loading.
+
+## Releases
+
+Releases are named `vX.Y.Z` ([semantic versioning](https://semver.org)) and
+made from `main`:
+
+1. Merge a pull request that sets the version in `package.json` and
+   `package-lock.json` (`npm version X.Y.Z --no-git-tag-version`).
+2. Publish the release on that commit:
+   `gh release create vX.Y.Z --target <full commit hash> --generate-notes`
+   (`--target` needs the full hash).
+3. The [release workflow](../.github/workflows/release.yml) publishes the image
+   that the checks built for the commit as `X.Y.Z`, with the same digest as
+   `sha-<commit>`. It waits up to 30 minutes for the checks to pass on `main`.
+
+Tags that are not `vX.Y.Z` or not on `main`, and pre-releases, publish nothing.
+**Actions → Release image → Run workflow** with a release tag publishes its
+image again.
 
 ## Hosting
 
