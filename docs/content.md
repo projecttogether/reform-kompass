@@ -123,7 +123,9 @@ Rules:
   as plain text. Reference links must start with `https://`.
 - **Icons.** `symbol` is one of `schloss` (lock), `schild` (shield), `server`,
   `gebaeude` (public building), `personen` (people), `ort` (map pin),
-  `dokument` (document) and `haken` (check mark).
+  `dokument` (document), `haken` (check mark), `quellcode` (source code) and
+  `europa` (ring of stars). Up to eight cards fill balanced rows of at most
+  four: five cards make rows of three and two.
 - **Reference logos.** `logo` is a path below `/marke/` ending in `.svg`, `.png`,
   `.webp`, `.jpg` or `.jpeg`. Put the file into `public/marke/` (or the mounted
   `marke/` folder). Logos are shown on a white tile, 36 pixels high.
