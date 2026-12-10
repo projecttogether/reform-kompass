@@ -29,6 +29,9 @@ questionnaire are part of the code.
       "text": "Run by the example association.",
       "link": { "text": "Imprint", "url": "https://example.org/imprint" }
     }
+  ],
+  "fusszeilenLinks": [
+    { "text": "Kontakt", "url": "mailto:kontakt@example.org" }
   ]
 }
 ```
@@ -37,7 +40,8 @@ questionnaire are part of the code.
 | --- | --- |
 | `name` | Required, at most 60 characters. Shown in page titles, logo text, emails and PDFs |
 | `fusszeile` | Optional, at most six lines. Each has `text` and an optional `link` |
-| `link.url` | Must start with `https://` or `mailto:` |
+| `fusszeilenLinks` | Optional, at most four links with `text` and `url`, shown in one row before the links to the privacy policy and terms |
+| `link.url`, `fusszeilenLinks[].url` | Must start with `https://` or `mailto:` |
 
 Unknown fields, other link types, or invalid JSON make the file invalid. The app
 then uses the name `VerwaltungsKompass` and no footer, and logs the problem at start.
@@ -119,7 +123,9 @@ Rules:
   as plain text. Reference links must start with `https://`.
 - **Icons.** `symbol` is one of `schloss` (lock), `schild` (shield), `server`,
   `gebaeude` (public building), `personen` (people), `ort` (map pin),
-  `dokument` (document) and `haken` (check mark).
+  `dokument` (document), `haken` (check mark), `quellcode` (source code) and
+  `europa` (ring of stars). Up to eight cards fill balanced rows of at most
+  four: five cards make rows of three and two.
 - **Reference logos.** `logo` is a path below `/marke/` ending in `.svg`, `.png`,
   `.webp`, `.jpg` or `.jpeg`. Put the file into `public/marke/` (or the mounted
   `marke/` folder). Logos are shown on a white tile, 36 pixels high.
