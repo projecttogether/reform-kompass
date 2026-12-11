@@ -17,7 +17,8 @@ export async function POST(req: NextRequest) {
       let katalogContext = "";
       try {
         assessmentContext = formatiereReifegrad(leseReifegrad(assessment.antworten, assessment.ebene));
-        if (bisherigerKatalog) katalogContext = `Bisheriger Maßnahmenkatalog:\n${JSON.stringify(leseKatalog(bisherigerKatalog).massnahmen)}`;
+        // Numbered, so a refresh can name the measure it continues (bisher_nr).
+        if (bisherigerKatalog) katalogContext = `Bisheriger Maßnahmenkatalog:\n${JSON.stringify(leseKatalog(bisherigerKatalog).massnahmen.map((m, i) => ({ nr: i + 1, ...m })))}`;
       } catch {
         return NextResponse.json({ error: "Ungültige Reifegradantworten oder Maßnahmenkatalog" }, { status: 400 });
       }
@@ -48,8 +49,9 @@ ${katalogAuftrag(Boolean(nurAktualisieren))}
 Antworte nur mit JSON.`;
 
       // The JSON takes about 2,000 tokens; models that think count their thinking against this limit too.
-      return { mitBeratungsPrompt: true, anweisungen, nachrichten: [{ role: "user", content: userPrompt }], maxTokens: 16_000 };
+      return { mitBeratungsPrompt: true, anweisungen, nachrichten: [{ role: "user", content: userPrompt }], maxTokens: 32_000 };
     },
-    antwort: (text, { orgName }) => NextResponse.json(erstelleKatalog(text, orgName)),
+    antwort: (text, { orgName, bisherigerKatalog }) =>
+      NextResponse.json(erstelleKatalog(text, orgName, bisherigerKatalog ? leseKatalog(bisherigerKatalog).massnahmen : [])),
   });
 }

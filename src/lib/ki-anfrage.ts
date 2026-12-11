@@ -6,6 +6,7 @@ import { leseKiAnfrage } from "./beratung-anfrage";
 import { pruefeKiLimit, reserviereKiAnfrage } from "./ki-limit";
 import { readAdvicePrompt } from "./beratung-prompt";
 import { CHAT_ENDE } from "./beratung-http";
+import { ohneGedankenstriche, ohneGedankenstricheImStrom } from "./gedankenstriche";
 
 /** What an advice route asks the provider for. */
 export interface KiAufgabe {
@@ -45,8 +46,9 @@ const nichtVerfuegbar = () => NextResponse.json({ error: "KI-Beratung ist derzei
 /**
  * Answers an advice request in a fixed order: AI settings (503), request budget (429),
  * body and schema (413/400), the route's preparation, a provider slot (waits up to 90 seconds,
- * then 429), the provider call, and the response. The slot is given back on every path, also when the browser
- * cancels a streamed reply.
+ * then 429), the provider call, and the response. Dashes in the reply become commas
+ * (gedankenstriche.ts). The slot is given back on every path, also when the browser cancels a
+ * streamed reply.
  */
 export async function beantworteKiAnfrage<S extends z.ZodType>(req: Request, auftrag: KiRouteAuftrag<S>): Promise<Response> {
   const ki = leseKiEinstellungen();
@@ -82,7 +84,7 @@ export async function beantworteKiAnfrage<S extends z.ZodType>(req: Request, auf
       async start(controller) {
         const enc = new TextEncoder();
         try {
-          for await (const teil of text) controller.enqueue(enc.encode(teil.replaceAll(CHAT_ENDE, "")));
+          for await (const teil of ohneGedankenstricheImStrom(text)) controller.enqueue(enc.encode(teil.replaceAll(CHAT_ENDE, "")));
           // Only a call the provider ended gets this end; the browser treats a stream without it as broken off.
           controller.enqueue(enc.encode(CHAT_ENDE + ende));
           controller.close();
@@ -110,7 +112,7 @@ export async function beantworteKiAnfrage<S extends z.ZodType>(req: Request, auf
     slot.beenden();
   }
   try {
-    return auftrag.antwort(text, body);
+    return auftrag.antwort(ohneGedankenstriche(text), body);
   } catch (error) {
     // For example a catalogue that fails validation; the browser keeps its last accepted one.
     console.error(`Ungültige KI-Antwort (${auftrag.route}):`, error);

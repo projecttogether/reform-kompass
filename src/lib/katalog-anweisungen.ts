@@ -29,7 +29,8 @@ WICHTIG: Antworte ausschließlich mit validem JSON. Kein Text davor oder danach.
       "aufwand": "niedrig ODER hoch",
       "verantwortung": "eigen ODER fremd",
       "wer": "Nur wenn verantwortung=fremd: Wer muss entscheiden? (z.B. 'Amtsleitung', 'Bürgermeister:in', 'IT-Referat', 'Gemeinderat')",
-      "eigener_beitrag": "Nur wenn verantwortung=fremd: Was kann die nutzende Person selbst konkret tun, um das anzustoßen?"
+      "eigener_beitrag": "Nur wenn verantwortung=fremd: Was kann die nutzende Person selbst konkret tun, um das anzustoßen?",
+      "bisher_nr": "Nur beim Aktualisieren: Nummer (nr) der bisherigen Maßnahme, die diese Maßnahme fortführt. Bei neuen Maßnahmen weglassen."
     }
   ]
 }
@@ -74,15 +75,30 @@ Gib keine Maßnahmen dieser Art aus:
 - Stützt sich eine Maßnahme auf Grunddaten oder Ratsvorlagen, nenne den Befund mit Kurzquelle in Klammern in der beschreibung, etwa (Destatis, Stand 31.12.2025). Keine URLs im Katalog.`;
 }
 
-/** The closing task of the user message: the first catalogue, or a refinement after the conversation. */
+// A short recap of the rules models break most often, at the very end of the user message.
+const PRUEFUNG = `Prüfe vor der Ausgabe jede Maßnahme:
+- verantwortung=eigen nur, wenn die Person das mit ihrer Rolle selbst entscheiden oder tun kann. Sachbearbeitung entscheidet nur über die eigene Arbeit; was die Leitung entscheidet, ist fremd. Leitet die Person den zuständigen Bereich selbst, ist es eigen.
+- Der Anlass stammt aus Assessment, Gespräch oder Grunddaten. Vergleiche mit dem Landeswert übernimmst du so, wie sie in den Grunddaten stehen.
+- Keine Förderprogramme, Fristen, Kosten oder Zahlen, die nicht im Kontext stehen.
+- bereich ist wörtlich ein Wert aus dem Schema; bei fremd sind wer und eigener_beitrag gefüllt.`;
+
+/**
+ * The closing task of the user message: the first catalogue, or a refinement after the
+ * conversation. For a refinement, the previous measures are numbered; a measure that continues
+ * one names it in bisher_nr, and erstelleKatalog keeps its previous title.
+ */
 export function katalogAuftrag(nurAktualisieren: boolean): string {
   if (!nurAktualisieren) {
-    return "Erstelle einen ersten Maßnahmenkatalog. Stütze dich auf Assessment, Rolle und Grunddaten; erfinde nichts, was nicht im Kontext steht.";
+    return `Erstelle einen ersten Maßnahmenkatalog. Stütze dich auf Assessment, Rolle und Grunddaten; erfinde nichts, was nicht im Kontext steht.
+
+${PRUEFUNG}`;
   }
   return `Aktualisiere den Maßnahmenkatalog anhand des bisherigen Beratungsgesprächs:
-- Übernimm Maßnahmen, die weiter passen, mit möglichst gleichem Titel.
-- Passe Maßnahmen an, wenn das Gespräch Rolle, Zuständigkeit, Budget, Prioritäten oder Hindernisse geklärt hat. Schärfe dann vor allem Anlass und ersten Schritt.
+- Übernimm Maßnahmen, die weiter passen, und nenne ihre Nummer in bisher_nr. Die App behält dann ihren bisherigen Titel.
+- Passe Maßnahmen an, wenn das Gespräch Rolle, Zuständigkeit, Budget, Prioritäten oder Hindernisse geklärt hat. Schärfe dann vor allem Anlass und ersten Schritt, und nenne auch hier bisher_nr.
 - Entferne Maßnahmen, die die Person als unpassend, unmöglich oder schon erledigt beschrieben hat.
-- Ergänze Maßnahmen zu Vorhaben oder Problemen, die erst im Gespräch genannt wurden.
-- Wurden im Gespräch konkrete Schritte vereinbart, greife sie im Katalog auf, statt andere vorzuschlagen.`;
+- Ergänze Maßnahmen zu Vorhaben oder Problemen, die erst im Gespräch genannt wurden. Neue Maßnahmen haben kein bisher_nr.
+- Wurden im Gespräch konkrete Schritte vereinbart, greife sie im Katalog auf, statt andere vorzuschlagen.
+
+${PRUEFUNG}`;
 }

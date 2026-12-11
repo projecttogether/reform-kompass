@@ -73,7 +73,7 @@ search (Mistral offers it through its Agents and Conversations APIs). Advice wit
 Mistral, as with OpenAI, therefore answers without web search. Reasoning models' thinking is not shown.
 
 All three advice routes use the same model. Models that think or reason before
-answering spend part of the output token limit (1,500, 5,000 and 16,000 tokens) on
+answering spend part of the output token limit (4,000, 12,000 and 32,000 tokens) on
 it. After changing the model or effort, check explanations, follow-up questions
 and catalogues. Roll back by restoring the previous values and restarting.
 
