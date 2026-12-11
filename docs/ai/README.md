@@ -41,8 +41,9 @@ the model how sparingly to use these data and the municipal politics section.
   in [katalog-anweisungen.ts](../../src/lib/katalog-anweisungen.ts): the JSON
   schema, quality criteria, and examples of unsuitable measures. Its user
   message includes the assessment, conversation, and previous catalogue when
-  supplied, and ends with a first-catalogue or refresh task. The schema takes
-  precedence over the conversational response format.
+  supplied, and ends with a first-catalogue or refresh task and a short recap
+  of the rules models break most often. The schema takes precedence over the
+  conversational response format.
 - Category explanations use their own short prompt in
   [the explanation route](../../src/app/api/erklaerung/route.ts). They do not read
   these Markdown files.
@@ -54,9 +55,14 @@ to Anthropic, OpenAI or Mistral. The output token limits are set in the routes:
 
 | Task | Output token limit | Prompt caching |
 | --- | --- | --- |
-| Category explanation | 1,500 | None; the prompt is short and unique |
-| Advice chat | 5,000 | Shared advice prompt, plus the conversation for the next turn |
-| Action catalogue | 16,000 | Shared advice prompt |
+| Category explanation | 4,000 | None; the prompt is short and unique |
+| Advice chat | 12,000 | Shared advice prompt, plus the conversation for the next turn |
+| Action catalogue | 32,000 | Shared advice prompt |
+
+The visible replies are much shorter. The rest is room for thinking: with a
+5,000-token chat limit, Mistral Large 4 at high reasoning effort spent the whole
+limit on thinking and returned empty replies. The limits only cap a reply, so
+they cost nothing until a model uses them.
 
 The three parts form the shared advice prompt: one unchanged first block that chat
 and catalogue requests of all users reuse from the provider's cache. With
@@ -99,11 +105,31 @@ or after it.
 An ordinary advice reply can end with `[KATALOG_AKTUALISIEREN]` to request a
 catalogue refresh. The browser module removes the marker before display and
 schedules the refresh after the reply. A recognized follow-up does not trigger
-a refresh even if a marker is present. Do not translate or rename these tokens
+a refresh even if a marker is present. Because models often forget the marker,
+the browser also refreshes after two complete advice replies since the last
+catalogue request; follow-up questions do not count.
+
+The chat instructions end with `CHAT_PRUEFUNG` from the same file: a short
+recap of the rules models break most often (room for action, reading the state
+comparisons, no list of measures, one question at most, the refresh marker). It
+follows the long shared prompt, so the model reads it right before the
+conversation, and it does not change the cached prefix.
+
+The app replaces dashes used as punctuation in every reply, since the style
+rules forbid them and models still write them: a dash between spaces becomes a
+comma, or a plain range between two numbers
+([gedankenstriche.ts](../../src/lib/gedankenstriche.ts)). Chat replies are
+filtered while they stream. Do not translate or rename these tokens
 without updating `beratung-protokoll.ts`, the parser and the tests. Operator
 content must not redefine them.
 
 ## Catalogue quality
+
+On a refresh, the previous measures are numbered (`nr`). A measure that continues
+one names it in `bisher_nr`, and `erstelleKatalog` in
+[massnahmenkatalog.ts](../../src/lib/massnahmenkatalog.ts) keeps the previous
+title, so users recognize it; models otherwise reword most titles on every
+refresh. The number is not stored.
 
 Each measure's `beschreibung` names the occasion in this unit, a first step the
 user can take within about four weeks, and a plausible contribution without

@@ -60,13 +60,23 @@ test("base data prompt cites source and date; free text and districts get no inv
   assert.ok(!/Einwohner:innen: \d/.test(landkreis));
 });
 
+test("comparisons with the state value are spelled out, within a tolerance as about equal", () => {
+  const flensburg = formatiereKommunaldaten("Flensburg, Stadt (Schleswig-Holstein)");
+  assert.match(flensburg, /Schulden pro Kopf: 6\.105 € \(Durchschnitt der Kommunen in Schleswig-Holstein: 4\.166 €; damit höher als der Landesdurchschnitt\)/);
+  assert.match(flensburg, /SGB-II-Quote, .*: 13,4 % \(2023; Schleswig-Holstein: 8,6 %; damit höher als der Landeswert\)/);
+  assert.match(flensburg, /Medianalter der Bevölkerung: 40,6 Jahre \(2023; Schleswig-Holstein: 47,3 Jahre; damit niedriger als der Landeswert\)/);
+  const rheine = formatiereKommunaldaten("Rheine, Stadt, Steinfurt (Nordrhein-Westfalen)");
+  assert.match(rheine, /SGB-II-Quote, .*: 8,4 % \(2023; Nordrhein-Westfalen: 11 %; damit niedriger als der Landeswert\)/);
+  assert.match(rheine, /Medianalter der Bevölkerung: 45,1 Jahre \(2023; Nordrhein-Westfalen: 44,8 Jahre; damit etwa so hoch wie der Landeswert\)/);
+});
+
 test("structure data come from the municipality, else its association, else its district without finances", () => {
   const prompt = (ags: string) => formatiereKommunaldaten(anzeigeText(grunddaten.gemeinden.find((g) => g.ags === ags)!));
 
   const flensburg = prompt("01001000");
   assert.match(flensburg, /Strukturdaten \(Wegweiser Kommune, Landeswerte zum Vergleich\):/);
   assert.match(flensburg, /- Demografietyp \d+ der Bertelsmann Stiftung: /);
-  assert.match(flensburg, /- Medianalter der Bevölkerung: \d+(,\d)? Jahre \(20\d\d; Schleswig-Holstein: \d+(,\d)? Jahre\)/);
+  assert.match(flensburg, /- Medianalter der Bevölkerung: \d+(,\d)? Jahre \(20\d\d; Schleswig-Holstein: \d+(,\d)? Jahre; damit (höher als|niedriger als|etwa so hoch wie) der Landeswert\)/);
   assert.match(flensburg, /- Vorausberechnung bis 2040: Bevölkerung [+−±]/);
   assert.match(flensburg, /- Steuereinnahmen pro Kopf/);
   assert.match(flensburg, /Bertelsmann Stiftung, Wegweiser Kommune, abgerufen am/);

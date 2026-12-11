@@ -4,6 +4,7 @@ import { beantworteKiAnfrage } from "@/lib/ki-anfrage";
 import { findeGrunddaten, formatiereKommunaldaten } from "@/lib/kommunaldaten";
 import { getKommunalpolitik, formatiereKommunalpolitik, WARTEZEIT_BERATUNG_MS } from "@/lib/kommunalpolitik";
 import { leseReifegrad, formatiereReifegrad, EBENEN } from "@/lib/reifegrad-model";
+import { CHAT_PRUEFUNG } from "@/lib/beratung-protokoll";
 
 export async function POST(req: NextRequest) {
   return beantworteKiAnfrage(req, {
@@ -24,8 +25,9 @@ export async function POST(req: NextRequest) {
       const ags = findeGrunddaten(orgName)?.ags;
       if (ags) anweisungen += `\n\n${formatiereKommunalpolitik(await getKommunalpolitik().fuerBeratung(ags, WARTEZEIT_BERATUNG_MS))}`;
       anweisungen += `\n\n## Assessment-Ergebnisse\n\n${assessmentContext}\n\nNutze diese Daten als Ausgangspunkt der Beratung. Beziehe dich konkret auf Stärken und Schwächen. Priorisiere: Was hat den größten Hebel für diese Organisation?`;
+      anweisungen += `\n\n${CHAT_PRUEFUNG}`;
 
-      return { mitBeratungsPrompt: true, anweisungen, nachrichten: messages, maxTokens: 5000, verlaufCachen: true, websuche: true };
+      return { mitBeratungsPrompt: true, anweisungen, nachrichten: messages, maxTokens: 12_000, verlaufCachen: true, websuche: true };
     },
   });
 }

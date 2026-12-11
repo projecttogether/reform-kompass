@@ -62,6 +62,9 @@ const MAX_ANTWORT = MAX_KI_NACHRICHT_ZEICHEN - KATALOG_MARKER.length;
 const MIN_FORTSETZUNG = 1_000;
 // Sent after an incomplete reply to continue it; it is not part of the conversation.
 const FORTSETZUNG = "Deine letzte Antwort wurde unterbrochen. Setze sie direkt nach ihrem letzten Wort fort, ohne etwas zu wiederholen und ohne Einleitung.";
+// Models often forget the refresh marker: after this many complete advice replies (not
+// follow-up questions) since the last catalogue request, the catalogue refreshes anyway.
+const ANTWORTEN_BIS_AKTUALISIERUNG = 2;
 
 /** Text of an advice reply before its follow-up question; the question and its options render separately. */
 export function einleitung(nachricht: Nachricht): string {
@@ -140,6 +143,7 @@ export function createBeratung(transport: BeratungTransport) {
   let katalogRequest = 0;
   let katalogController: AbortController | null = null;
   let refreshPending = false;
+  let antwortenSeitKatalog = 0;
   const controllers = new Set<AbortController>();
   const listeners = new Set<() => void>();
   const fehlgeschlageneErklaerungen = new Set<Kategorie>();
@@ -162,6 +166,7 @@ export function createBeratung(transport: BeratungTransport) {
     controllers.clear();
     katalogController = null;
     refreshPending = false;
+    antwortenSeitKatalog = 0;
     publish({ chatLaed: false, streamContent: null, katalogLoading: false, erklaerungLaed: {} });
   }
 
@@ -212,6 +217,7 @@ export function createBeratung(transport: BeratungTransport) {
     }
     // A refresh queued for an incomplete reply stays queued; this one uses the complete part only.
     if (fortsetzbareAntwort(stand.messages) < 0) refreshPending = false;
+    antwortenSeitKatalog = 0;
     katalogController?.abort();
     const c = controller();
     katalogController = c;
@@ -294,7 +300,8 @@ export function createBeratung(transport: BeratungTransport) {
       let nachricht: Nachricht;
       if (antwort.vollstaendig && text === ganz) {
         ({ nachricht, aktualisieren } = interpretiereAntwort(text));
-        aktualisieren ||= verlangt;
+        if (!nachricht.rueckfrage) antwortenSeitKatalog++;
+        aktualisieren ||= verlangt || antwortenSeitKatalog >= ANTWORTEN_BIS_AKTUALISIERUNG;
       } else {
         // A requested or postponed refresh is kept as a trailing marker, so it outlasts a reload.
         // The marker is kept without a space, so trimming to the last word still drops a cut-off word.

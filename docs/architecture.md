@@ -140,6 +140,9 @@ Structure data from the Bertelsmann Stiftung's Wegweiser Kommune (CC0) add the
 demographic type, population change over five years, median age, the 2040
 projection, tax revenue and staff spending per capita, the SGB II rate, and
 broadband coverage, each with its year and, where meaningful, the state value.
+The prompt also says whether a value is higher than, lower than or about equal
+to the state value or state average, so the model does not have to work out the
+comparison; models misread such pairs.
 The portal has values only for municipalities with at least 5,000 inhabitants
 and for municipal associations. A smaller municipality uses its association's
 values, matched by the nine-digit regional key `verbandArs`, or else its
@@ -172,6 +175,8 @@ cities the six fetched pages cover only recent days; web search fills the gap.
 
 The model can return a structured follow-up or request a catalogue refresh with
 `[KATALOG_AKTUALISIEREN]`. The module removes the marker from displayed text.
+Models often forget the marker, so the catalogue also refreshes after two
+complete advice replies without one; follow-up questions do not count.
 See [AI content](ai/README.md) for the exact protocol and prompt composition.
 
 A reply is incomplete when the provider stopped at its output limit or the chat

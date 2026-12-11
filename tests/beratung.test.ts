@@ -49,6 +49,26 @@ test("starting requests the first catalogue alongside the introduction and refre
   assert.equal(chats, 1);
 });
 
+test("without a marker, every second complete advice reply refreshes the catalogue; follow-up questions do not count", async () => {
+  let kataloge = 0;
+  const antworten = [
+    fertig("Erste Antwort"),
+    fertig("RÜCKFRAGE: Welche Rolle?\nOPTION_A: Leitung\nOPTION_B: Mitarbeitende"),
+    fertig("Zweite Antwort"),
+    fertig("Dritte Antwort [KATALOG_AKTUALISIEREN]"),
+    fertig("Vierte Antwort"),
+    fertig("Fünfte Antwort"),
+  ];
+  const beratung = setup({ chat: async () => antworten.shift()!, katalog: async () => { kataloge++; return katalog(); } });
+  const verlauf: number[] = [];
+  for (const frage of ["Eins", "Zwei", "Leitung", "Vier", "Fünf", "Sechs"]) {
+    await beratung.sendMessage(frage);
+    await settle();
+    verlauf.push(kataloge);
+  }
+  assert.deepEqual(verlauf, [0, 0, 1, 2, 2, 3], "a refresh by marker starts the count again");
+});
+
 test("newer catalogue request wins even when an aborted adapter resolves late", async () => {
   const older = deferred<unknown>();
   const newer = deferred<unknown>();

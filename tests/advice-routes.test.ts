@@ -8,7 +8,7 @@ import { POST as erklaerung } from "../src/app/api/erklaerung/route";
 import { POST as katalogRoute } from "../src/app/api/katalog/route";
 import { beratungHttp } from "../src/lib/beratung-http";
 import { readAdvicePrompt } from "../src/lib/beratung-prompt";
-import { ANTWORTPROTOKOLL } from "../src/lib/beratung-protokoll";
+import { ANTWORTPROTOKOLL, CHAT_PRUEFUNG } from "../src/lib/beratung-protokoll";
 import { katalogAnweisungen, katalogAuftrag } from "../src/lib/katalog-anweisungen";
 import { EBENEN } from "../src/lib/reifegrad-model";
 import { katalog, kontext, setzeEnv } from "./fixtures";
@@ -106,6 +106,8 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
   assert.match(chatSystem, /Für „Testkommune“ liegen keine amtlichen Grunddaten vor/);
   assert.match(chatSystem, /## Recherche im Web/);
   assert.deepEqual((chatBody.tools as { type: string }[]).map((tool) => tool.type), ["web_search_20260209"], "only chat may search the web");
+  assert.ok(chatBody.system![1].text.endsWith(CHAT_PRUEFUNG), "the rule recap ends the chat instructions");
+  assert.equal(chatBody.max_tokens, 12_000, "thinking models need room beyond the reply");
 
   const flensburg = await chat(request("chat", { ...kontext, orgName: "Flensburg, Stadt (Schleswig-Holstein)", assessment, messages: [{ role: "user", content: "Beratung" }] }));
   await flensburg.text();
@@ -123,7 +125,8 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
   assert.equal(captured.at(-1)!.cache_control, undefined, "short one-off prompts are not cached");
   assert.equal(nutzung.at(-1)!.route, "erklaerung");
 
-  output = JSON.stringify({ massnahmen: katalog().massnahmen });
+  // A measure that names the previous one it continues keeps that title, here despite a reworded one.
+  output = JSON.stringify({ massnahmen: [{ ...katalog("Umformulierter Titel").massnahmen[0], bisher_nr: 1 }] });
   const accepted = await katalogRoute(request("katalog", { ...kontext, assessment, chatHistory: [{ role: "user", content: "Kein Budget" }], nurAktualisieren: true, bisherigerKatalog: katalog("Bewährte Maßnahme") }));
   assert.equal(accepted.status, 200);
   assert.equal(captured.at(-1)!.tools, undefined, "the catalogue does not search the web");
@@ -131,12 +134,12 @@ test("advice routes use canonical evidence, a cached advice prompt and the confi
   const katalogSystem = assertCachedAdvicePrompt(katalogBody);
   assert.equal(katalogBody.system![0].text, chatBody.system![0].text, "chat and catalogue share one cache prefix");
   assert.equal(katalogBody.cache_control, undefined, "the unique catalogue request is not cached as a whole");
-  assert.equal((await accepted.json()).massnahmen.length, 1);
+  assert.deepEqual((await accepted.json()).massnahmen.map((m: { titel: string }) => m.titel), ["Bewährte Maßnahme"]);
   assert.match(katalogSystem, /Genau einer dieser Werte, wörtlich: Strategie und Wirkung \| Führung und Kultur \| Personal \| Bürger:innen im Mittelpunkt \| Offenheit, Zusammenarbeit, Demokratie/);
-  assert.equal(katalogBody.max_tokens, 16_000, "thinking models need room beyond the catalogue's JSON");
+  assert.equal(katalogBody.max_tokens, 32_000, "thinking models need room beyond the catalogue's JSON");
   assert.match(katalogBody.messages[0].content, /Kein Budget/);
   assert.match(katalogBody.messages[0].content, /Amtsleitung, Fachbereich Personal/);
-  assert.match(katalogBody.messages[0].content, /Bewährte Maßnahme/);
+  assert.match(katalogBody.messages[0].content, /\[\{"nr":1,"titel":"Bewährte Maßnahme"/, "previous measures are numbered for bisher_nr");
   assert.equal(katalogBody.system![1].text, katalogAnweisungen({ orgTyp: kontext.orgTyp, ebeneLabel: EBENEN[kontext.ebene].label }), "catalogue instructions follow the cached advice prompt");
   assert.ok(katalogBody.messages[0].content.includes(katalogAuftrag(true)), "a refresh asks to refine the previous catalogue");
   assert.equal(nutzung.at(-1)!.route, "katalog");
@@ -189,7 +192,7 @@ test("OpenAI receives the same cached advice prompt, the effort and the conversa
   assert.equal(chatBody.stream, true);
   assert.equal(chatBody.prompt_cache_key, "verwaltungskompass-beratung");
   assert.deepEqual(chatBody.reasoning, { effort: "medium" });
-  assert.equal(chatBody.max_output_tokens, 5000);
+  assert.equal(chatBody.max_output_tokens, 12_000);
   const [gemeinsam, anfrage, ...verlauf] = chatBody.input!;
   assert.deepEqual(gemeinsam, { role: "developer", content: readAdvicePrompt() });
   assert.equal(anfrage.role, "developer");
@@ -248,7 +251,7 @@ test("Mistral receives the cached advice prompt first, the effort and the conver
   assert.equal(chatBody.model, "mistral-test-modell");
   assert.equal(chatBody.stream, true);
   assert.equal(chatBody.reasoning_effort, "high");
-  assert.equal(chatBody.max_tokens, 5000);
+  assert.equal(chatBody.max_tokens, 12_000);
   assert.equal(chatBody.tools, undefined, "Mistral answers without web search");
   const [gemeinsam, anfrage, ...verlauf] = chatBody.messages;
   assert.deepEqual(gemeinsam, { role: "system", content: readAdvicePrompt() });
